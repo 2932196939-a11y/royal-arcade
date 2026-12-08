@@ -1,0 +1,4054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>皇家娱乐厅 · 老虎机 / 轮盘 / 摇骰子 / 七星点灯</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold-1: #fff3b0;
+      --gold-2: #f5c542;
+      --gold-3: #d4941e;
+      --gold-4: #8c5a08;
+      --crimson-1: #991b1b;
+      --crimson-2: #450a0a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(185, 28, 28, 0.35), transparent 55%),
+        radial-gradient(circle at 85% 85%, rgba(217, 119, 6, 0.16), transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(124, 58, 237, 0.12), transparent 45%),
+        #090a10;
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Cabinet metallic styling */
+    .cabinet-shell {
+      background: linear-gradient(160deg, #2b1818 0%, #160c10 45%, #1c120d 100%);
+      border: 3px solid #d4941e;
+      box-shadow:
+        0 0 0 1px rgba(255, 243, 176, 0.35) inset,
+        0 24px 60px rgba(0, 0, 0, 0.78),
+        0 0 40px rgba(212, 148, 30, 0.18);
+      position: relative;
+    }
+
+    .gold-bezel {
+      background: linear-gradient(180deg, #fde68a 0%, #d97706 48%, #92400e 52%, #f59e0b 100%);
+      box-shadow:
+        0 2px 10px rgba(0, 0, 0, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    }
+
+    .led-display {
+      background: linear-gradient(180deg, #06070a 0%, #10131c 100%);
+      border: 1.5px solid rgba(245, 197, 66, 0.4);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .jackpot-text {
+      background: linear-gradient(180deg, #ffffff 0%, #fef08a 42%, #f59e0b 75%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.55));
+    }
+
+    /* Marquee lights */
+    .marquee-bulb {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #fef08a;
+      box-shadow: 0 0 8px 2px rgba(250, 204, 21, 0.85);
+      animation: bulbChase 1.2s infinite ease-in-out;
+    }
+    .marquee-bulb:nth-child(even) {
+      animation-delay: 0.6s;
+      background: #fca5a5;
+      box-shadow: 0 0 8px 2px rgba(248, 113, 113, 0.85);
+    }
+    @keyframes bulbChase {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.32; transform: scale(0.82); }
+    }
+
+    /* Reel Window */
+    .reel-frame {
+      background: linear-gradient(180deg, #0f111a 0%, #1e2233 50%, #0f111a 100%);
+      border: 3px solid #b47812;
+      box-shadow:
+        inset 0 14px 24px rgba(0, 0, 0, 0.85),
+        inset 0 -14px 24px rgba(0, 0, 0, 0.85),
+        0 0 24px rgba(245, 197, 66, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .reel-viewport {
+      height: 240px;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(180deg, #e2e8f0 0%, #ffffff 22%, #ffffff 78%, #cbd5e1 100%);
+      border-radius: 10px;
+      box-shadow:
+        inset 0 22px 24px -10px rgba(15, 23, 42, 0.58),
+        inset 0 -22px 24px -10px rgba(15, 23, 42, 0.58),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.25);
+    }
+
+    @media (max-width: 480px) {
+      .reel-viewport {
+        height: 204px;
+      }
+      .reel-cell {
+        height: 68px !important;
+      }
+    }
+
+    .reel-strip {
+      will-change: transform;
+      transform: translateY(0px);
+    }
+
+    .reel-cell {
+      height: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      position: relative;
+    }
+
+    .reel-glass {
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 35%, transparent 50%, rgba(0,0,0,0.08) 100%);
+    }
+
+    .payline-bar {
+      pointer-events: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 82px;
+      border-top: 2px solid rgba(239, 68, 68, 0.65);
+      border-bottom: 2px solid rgba(239, 68, 68, 0.65);
+      background: linear-gradient(90deg, rgba(239,68,68,0.09) 0%, rgba(250,204,21,0.06) 50%, rgba(239,68,68,0.09) 100%);
+      transition: all 0.25s ease;
+    }
+
+    @media (max-width: 480px) {
+      .payline-bar {
+        height: 70px;
+      }
+    }
+
+    .payline-bar.win-active {
+      border-top-color: #facc15;
+      border-bottom-color: #facc15;
+      background: linear-gradient(90deg, rgba(250,204,21,0.22) 0%, rgba(254,240,138,0.14) 50%, rgba(250,204,21,0.22) 100%);
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.45);
+    }
+
+    /* Classic symbol styling */
+    .sym-777 {
+      font-weight: 900;
+      font-size: 2.35rem;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      background: linear-gradient(180deg, #ff5f5f 0%, #dc2626 52%, #7f1d1d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 0 #fde047) drop-shadow(0 4px 5px rgba(0,0,0,0.28));
+    }
+
+    .sym-bar {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #fde047;
+      border: 2px solid #f59e0b;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.14em;
+      box-shadow: 0 3px 0 #92400e, 0 4px 8px rgba(0,0,0,0.28);
+    }
+
+    .sym-emoji {
+      font-size: 2.35rem;
+      line-height: 1;
+      filter: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.28));
+    }
+
+    .sym-tag {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #475569;
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Spin button */
+    .spin-btn {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 48%, #b45309 100%);
+      color: #291202;
+      box-shadow:
+        0 6px 0 #78350f,
+        0 12px 24px rgba(245, 158, 11, 0.35),
+        inset 0 2px 2px rgba(255, 255, 255, 0.65);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .spin-btn:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .spin-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #78350f, 0 5px 12px rgba(245, 158, 11, 0.25);
+    }
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.25);
+    }
+
+    /* Mechanical lever */
+    .lever-track {
+      width: 26px;
+      height: 150px;
+      background: linear-gradient(90deg, #3f2e18, #9a7025, #473217);
+      border-radius: 14px;
+      border: 2px solid #d4941e;
+      position: relative;
+      cursor: pointer;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.75);
+    }
+    .lever-shaft {
+      position: absolute;
+      left: 50%;
+      top: 22px;
+      width: 8px;
+      height: 70px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
+      border-radius: 4px;
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-knob {
+      position: absolute;
+      left: 50%;
+      top: -10px;
+      width: 34px;
+      height: 34px;
+      transform: translateX(-50%);
+      border-radius: 9999px;
+      background: radial-gradient(circle at 32% 30%, #fecaca 0%, #ef4444 45%, #7f1d1d 100%);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
+      border: 1.5px solid #fca5a5;
+      transition: all 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-track.pulled .lever-knob {
+      top: 108px;
+    }
+    .lever-track.pulled .lever-shaft {
+      top: 52px;
+      height: 68px;
+    }
+
+    /* Win banner pulse */
+    @keyframes winPop {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .win-pop {
+      animation: winPop 0.36s ease-out;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 148, 30, 0.45);
+      border-radius: 9999px;
+    }
+
+    /* Russian Roulette styling */
+    .roulette-shell {
+      background: linear-gradient(160deg, #1b151a 0%, #0f0d13 48%, #1d1014 100%);
+      border: 3px solid #b91c1c;
+      box-shadow:
+        0 0 0 1px rgba(252, 165, 165, 0.22) inset,
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        0 0 36px rgba(220, 38, 38, 0.2);
+      position: relative;
+    }
+
+    .cylinder-svg {
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: center center;
+    }
+
+    .trigger-btn {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 48%, #7f1d1d 100%);
+      color: #fff7ed;
+      box-shadow:
+        0 6px 0 #450a0a,
+        0 12px 24px rgba(220, 38, 38, 0.38),
+        inset 0 2px 2px rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .trigger-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .trigger-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #450a0a, 0 5px 12px rgba(220, 38, 38, 0.25);
+    }
+    .trigger-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .cashout-btn {
+      background: linear-gradient(180deg, #34d399 0%, #059669 50%, #065f46 100%);
+      color: #ecfdf5;
+      box-shadow:
+        0 5px 0 #064e3b,
+        0 10px 20px rgba(16, 185, 129, 0.3),
+        inset 0 1px 2px rgba(255, 255, 255, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .cashout-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .cashout-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #064e3b;
+    }
+    .cashout-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    @keyframes bangShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 4px); }
+      30% { transform: translate(8px, -5px); }
+      45% { transform: translate(-6px, -3px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    .bang-shake {
+      animation: bangShake 0.42s ease-in-out;
+    }
+
+    @keyframes muzzleFlash {
+      0% { box-shadow: inset 0 0 80px rgba(239, 68, 68, 0.85), 0 0 50px rgba(239, 68, 68, 0.75); }
+      100% { box-shadow: 0 0 0 1px rgba(252, 165, 165, 0.22) inset, 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 36px rgba(220, 38, 38, 0.2); }
+    }
+    .muzzle-flash {
+      animation: muzzleFlash 0.65s ease-out;
+    }
+
+    /* Devil's Pact visual aura */
+    .roulette-shell.pact-active {
+      border-color: #a855f7;
+      background: linear-gradient(160deg, #240f2c 0%, #12081a 48%, #260a14 100%);
+      box-shadow:
+        0 0 0 1px rgba(216, 180, 254, 0.35) inset,
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 42px rgba(168, 85, 247, 0.38);
+    }
+
+    @keyframes pactPulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(168, 85, 247, 0.35); }
+      50% { box-shadow: 0 0 24px rgba(239, 68, 68, 0.55); }
+    }
+    .pact-banner {
+      background: linear-gradient(90deg, rgba(126, 34, 206, 0.35) 0%, rgba(185, 28, 28, 0.35) 100%);
+      border: 1.5px solid rgba(192, 132, 252, 0.65);
+      animation: pactPulse 2s infinite ease-in-out;
+    }
+
+    /* 6-Dice Game styling */
+    .dice-shell {
+      background: linear-gradient(160deg, #0f241f 0%, #091514 48%, #101b24 100%);
+      border: 3px solid #10b981;
+      box-shadow:
+        0 0 0 1px rgba(167, 243, 208, 0.25) inset,
+        0 24px 60px rgba(0, 0, 0, 0.8),
+        0 0 36px rgba(16, 185, 129, 0.18);
+      position: relative;
+    }
+
+    .dice-tray {
+      background: radial-gradient(circle at 50% 45%, #134e4a 0%, #062c27 72%, #031a18 100%);
+      border: 2px solid rgba(52, 211, 153, 0.35);
+      box-shadow: inset 0 10px 26px rgba(0, 0, 0, 0.72);
+    }
+
+    .die-cube {
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 65%, #cbd5e1 100%);
+      border: 1.5px solid #e2e8f0;
+      box-shadow:
+        0 6px 0 #94a3b8,
+        0 10px 16px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 7px;
+      gap: 2px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .die-cube.sm {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      padding: 5px;
+      box-shadow: 0 4px 0 #94a3b8, 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .die-cube.rolling {
+      animation: dieTumble 0.22s infinite ease-in-out;
+    }
+
+    @keyframes dieTumble {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+      25% { transform: translate(-3px, -6px) rotate(-14deg) scale(1.06); }
+      50% { transform: translate(3px, -2px) rotate(12deg) scale(0.96); }
+      75% { transform: translate(-2px, -5px) rotate(-8deg) scale(1.04); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+
+    .die-pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #0f172a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      place-self: center;
+    }
+    .die-cube.sm .die-pip {
+      width: 7px;
+      height: 7px;
+    }
+    .die-pip.red {
+      background: #dc2626;
+      box-shadow: 0 0 4px rgba(220, 38, 38, 0.45);
+    }
+
+    .dice-roll-btn {
+      background: linear-gradient(180deg, #34d399 0%, #059669 50%, #047857 100%);
+      color: #ecfdf5;
+      box-shadow:
+        0 6px 0 #064e3b,
+        0 12px 24px rgba(16, 185, 129, 0.35),
+        inset 0 2px 2px rgba(255, 255, 255, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .dice-roll-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+    }
+    .dice-roll-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #064e3b;
+    }
+    .dice-roll-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Interactive 3D Dice Cup (Shaker) */
+    .cup-stage {
+      position: relative;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-top: 22px;
+      padding-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .cup-base-platter {
+      width: 248px;
+      min-height: 126px;
+      border-radius: 9999px / 44px;
+      background: radial-gradient(ellipse at 50% 45%, #164e63 0%, #0b2938 68%, #04131c 100%);
+      border: 4px solid #38bdf8;
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.78),
+        inset 0 8px 20px rgba(0, 0, 0, 0.72),
+        0 0 24px rgba(56, 189, 248, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .cup-lid-wrap {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0px) rotate(0deg);
+      width: 214px;
+      height: 196px;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.75));
+      user-select: none;
+    }
+
+    .cup-lid-wrap.is-open {
+      transform: translateX(-50%) translateY(-165px) rotate(-14deg) scale(0.88);
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    .cup-lid-wrap.is-shaking {
+      animation: cupShakeAnim 0.14s infinite ease-in-out;
+    }
+
+    @keyframes cupShakeAnim {
+      0%   { transform: translateX(-50%) translate(0px, 0px) rotate(0deg); }
+      20%  { transform: translateX(-50%) translate(-14px, -10px) rotate(-11deg); }
+      45%  { transform: translateX(-50%) translate(14px, -6px) rotate(11deg); }
+      70%  { transform: translateX(-50%) translate(-10px, -12px) rotate(-8deg); }
+      90%  { transform: translateX(-50%) translate(10px, -4px) rotate(8deg); }
+      100% { transform: translateX(-50%) translate(0px, 0px) rotate(0deg); }
+    }
+
+    /* Iconic Red Round "摇" Button */
+    .yao-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 32% 28%, #fca5a5 0%, #ef4444 40%, #991b1b 85%, #450a0a 100%);
+      border: 4px solid #cbd5e1;
+      box-shadow:
+        0 6px 0 #450a0a,
+        0 10px 24px rgba(239, 68, 68, 0.48),
+        inset 0 2px 6px rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      font-size: 1.55rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .yao-btn:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+    .yao-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #450a0a, 0 5px 12px rgba(239, 68, 68, 0.35);
+    }
+    .yao-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .cup-side-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .cup-side-btn:hover:not(:disabled) {
+      border-color: #38bdf8;
+      background: #1e293b;
+    }
+    .cup-side-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Traditional Chinese Seven Lanterns styling */
+    .lantern-shell {
+      background: linear-gradient(165deg, #2b0f12 0%, #16090b 50%, #1f1108 100%);
+      border: 3px solid #d97706;
+      box-shadow:
+        0 0 0 1px rgba(254, 215, 170, 0.25) inset,
+        0 24px 60px rgba(0, 0, 0, 0.82),
+        0 0 38px rgba(220, 38, 38, 0.22);
+      position: relative;
+    }
+
+    .lantern-eaves {
+      background: linear-gradient(180deg, #451a03 0%, #271005 100%);
+      border-bottom: 3px solid #f59e0b;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+
+    .lantern-stage {
+      background:
+        radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.18), transparent 65%),
+        linear-gradient(180deg, #120709 0%, #1c0c0e 100%);
+      border: 1.5px solid rgba(245, 158, 11, 0.3);
+      box-shadow: inset 0 10px 26px rgba(0, 0, 0, 0.75);
+    }
+
+    .lantern-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+
+    .lantern-item.is-lit {
+      animation: lanternSway 3.4s ease-in-out infinite;
+      transform-origin: top center;
+    }
+
+    .lantern-item.is-cursor {
+      transform: scale(1.1);
+      filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.95));
+    }
+
+    .lantern-item.is-hit-bad {
+      animation: lanternExtinguish 0.45s ease;
+    }
+
+    @keyframes lanternSway {
+      0%, 100% { transform: rotate(-2.2deg); }
+      50% { transform: rotate(2.2deg); }
+    }
+
+    @keyframes lanternExtinguish {
+      0% { transform: scale(1.08); }
+      35% { transform: scale(0.88) rotate(-8deg); }
+      70% { transform: scale(0.95) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .lantern-btn-basic {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 52%, #92400e 100%);
+      color: #291002;
+      box-shadow: 0 6px 0 #78350f, 0 10px 22px rgba(245, 158, 11, 0.35), inset 0 2px 2px rgba(255,255,255,0.55);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .lantern-btn-adv {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 48%, #7f1d1d 100%);
+      color: #fef3c7;
+      box-shadow: 0 6px 0 #450a0a, 0 10px 24px rgba(220, 38, 38, 0.42), inset 0 2px 2px rgba(255,255,255,0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .lantern-btn-basic:active:not(:disabled),
+    .lantern-btn-adv:active:not(:disabled) {
+      transform: translateY(4px);
+    }
+    .lantern-btn-basic:disabled,
+    .lantern-btn-adv:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400/30 selection:text-amber-100">
+  <!-- Top Header -->
+  <header class="border-b border-amber-500/20 bg-black/60 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-13 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg gold-bezel flex items-center justify-center text-base font-black text-amber-950 shrink-0">7</div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-amber-100 truncate">皇家娱乐厅</h1>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div class="led-display px-2.5 sm:px-3.5 py-1 rounded-full flex items-center gap-1.5">
+          <span class="text-amber-400 text-sm">🪙</span>
+          <span id="headerCoins" class="text-sm sm:text-base font-extrabold text-amber-300">1,000</span>
+        </div>
+        <button id="soundToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1 transition" title="切换音效">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">音效开</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dedicated Spacious 3-Column Game Mode Switcher -->
+    <div class="border-t border-slate-800/80 bg-slate-950/75">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-2xl mx-auto lg:mx-0">
+          <button type="button" data-game="slot" id="navGameSlot" class="game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-amber-500/25 text-amber-200 border border-amber-400/50 text-center shadow-sm">
+            🎰 老虎机
+          </button>
+          <button type="button" data-game="roulette" id="navGameRoulette" class="game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-900/70 text-slate-300 hover:text-white border border-slate-700/70 text-center">
+            🔫 俄罗斯轮盘
+          </button>
+          <button type="button" data-game="dice" id="navGameDice" class="game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-900/70 text-slate-300 hover:text-white border border-slate-700/70 text-center">
+            🎲 摇骰子
+          </button>
+          <button type="button" data-game="lantern" id="navGameLantern" class="game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition bg-slate-900/70 text-slate-300 hover:text-white border border-slate-700/70 text-center">
+            🏮 七星点灯
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left Column: Game Stage (Slot Machine / Russian Roulette) -->
+    <section class="lg:col-span-7 flex flex-col items-center">
+      <!-- Game 1: Classic 777 Slot Machine -->
+      <div id="game-slot" class="w-full flex flex-col items-center">
+      <div class="w-full max-w-xl flex items-center gap-2 sm:gap-3">
+        <!-- Main Cabinet -->
+        <div class="cabinet-shell rounded-3xl p-3.5 sm:p-5 flex-1 min-w-0">
+          <!-- Top Marquee Bulbs -->
+          <div class="flex justify-between items-center px-2 mb-3">
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+            <span class="marquee-bulb"></span>
+          </div>
+
+          <!-- Progressive Jackpot Header -->
+          <div class="led-display rounded-2xl px-4 py-2.5 mb-4 text-center relative overflow-hidden">
+            <div class="text-[11px] uppercase tracking-[0.22em] text-amber-300/80 font-bold mb-0.5">
+              GRAND JACKPOT · 777 终极大奖池 (0.02%)
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-xl sm:text-2xl">🏆</span>
+              <span id="jackpotDisplay" class="jackpot-text text-2xl sm:text-4xl font-black tracking-tight">50,000</span>
+              <span class="text-xs font-bold text-amber-400/90 self-end pb-1">金币</span>
+            </div>
+          </div>
+
+          <!-- Reels Frame -->
+          <div class="reel-frame rounded-2xl p-2.5 sm:p-3.5 mb-3.5">
+            <!-- Payline Arrows -->
+            <div class="absolute left-0.5 top-1/2 -translate-y-1/2 z-20 text-red-500 text-xs sm:text-sm font-black drop-shadow">▶</div>
+            <div class="absolute right-0.5 top-1/2 -translate-y-1/2 z-20 text-red-500 text-xs sm:text-sm font-black drop-shadow">◀</div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 relative">
+              <!-- Reel 1 -->
+              <div class="reel-viewport">
+                <div id="reelStrip0" class="reel-strip"></div>
+                <div class="reel-glass absolute inset-0"></div>
+              </div>
+              <!-- Reel 2 -->
+              <div class="reel-viewport">
+                <div id="reelStrip1" class="reel-strip"></div>
+                <div class="reel-glass absolute inset-0"></div>
+              </div>
+              <!-- Reel 3 -->
+              <div class="reel-viewport">
+                <div id="reelStrip2" class="reel-strip"></div>
+                <div class="reel-glass absolute inset-0"></div>
+              </div>
+
+              <!-- Center Payline Overlay -->
+              <div id="paylineBar" class="payline-bar z-10 rounded-lg"></div>
+            </div>
+          </div>
+
+          <!-- Status / Result Marquee -->
+          <div id="resultBanner" class="led-display rounded-xl px-3 py-2.5 mb-4 text-center min-h-[52px] flex flex-col justify-center">
+            <p id="resultMain" class="text-sm sm:text-base font-bold text-amber-200">拉动拉杆或点击 SPIN 开始游戏</p>
+            <p id="resultSub" class="text-[11px] text-slate-400 mt-0.5">经典中线赔付 · 55%亏损 / 45%返还（含回本及以上 ≤30%）</p>
+          </div>
+
+          <!-- Telemetry Row -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="led-display rounded-xl px-2.5 py-2 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">金币余额</div>
+              <div id="balanceDisplay" class="text-base sm:text-lg font-extrabold text-amber-300 mt-0.5">1,000</div>
+            </div>
+            <div class="led-display rounded-xl px-2.5 py-2 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">当前下注</div>
+              <div id="betDisplay" class="text-base sm:text-lg font-extrabold text-sky-300 mt-0.5">20</div>
+            </div>
+            <div class="led-display rounded-xl px-2.5 py-2 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">本次赢得</div>
+              <div id="lastWinDisplay" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <!-- Bet Selector -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5 px-0.5">
+              <span class="font-medium">选择单次下注（金币）</span>
+              <button id="maxBetBtn" type="button" class="text-amber-400 hover:text-amber-300 font-bold transition">MAX 最大下注</button>
+            </div>
+            <div id="betButtons" class="grid grid-cols-5 gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <button id="autoSpinBtn" type="button" class="col-span-3 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-xs sm:text-sm font-bold text-slate-200 transition flex flex-col items-center justify-center leading-tight">
+              <span id="autoSpinLabel">自动</span>
+              <span class="text-[10px] text-slate-400 font-normal" id="autoSpinSub">关闭</span>
+            </button>
+
+            <button id="spinBtn" type="button" class="col-span-6 spin-btn py-3.5 rounded-2xl text-lg sm:text-xl font-black tracking-widest uppercase">
+              SPIN · 旋转
+            </button>
+
+            <button id="turboBtn" type="button" class="col-span-3 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/80 text-xs sm:text-sm font-bold text-slate-200 transition flex flex-col items-center justify-center leading-tight">
+              <span>极速</span>
+              <span class="text-[10px] text-slate-400 font-normal" id="turboSub">标准</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Physical Mechanical Lever (Desktop / Tablet) -->
+        <div class="hidden sm:flex flex-col items-center gap-2 shrink-0 select-none">
+          <button id="leverBtn" type="button" class="lever-track focus:outline-none focus:ring-2 focus:ring-amber-400" title="点击拉动拉杆" aria-label="拉动拉杆旋转">
+            <div class="lever-shaft"></div>
+            <div class="lever-knob"></div>
+          </button>
+          <span class="text-[10px] font-bold tracking-widest text-amber-300/70 uppercase">拉杆</span>
+        </div>
+      </div>
+
+      <!-- Quick Hint -->
+      <p class="text-xs text-slate-500 mt-3 text-center">
+        提示：按键盘 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">Space</kbd> 亦可快速旋转 · 金币不足时可在右侧「事件奖励」领取或自定义激励事件
+      </p>
+      </div>
+
+      <!-- Game 2: Russian Roulette -->
+      <div id="game-roulette" class="hidden w-full flex flex-col items-center">
+        <div id="rouletteCabinet" class="roulette-shell w-full max-w-xl rounded-3xl p-4 sm:p-5">
+          <!-- Header & Pot Display -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.2em] text-rose-400 font-extrabold">RUSSIAN ROULETTE · 6发左轮</div>
+              <h2 class="text-base sm:text-lg font-black text-slate-100">俄罗斯轮盘赌</h2>
+            </div>
+            <span id="rrRoundBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+              待装弹
+            </span>
+          </div>
+
+          <!-- Devil's Pact Banner (shown when 50% pact triggers) -->
+          <div id="rrPactBanner" class="hidden pact-banner rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xl shrink-0">😈</span>
+              <div class="min-w-0">
+                <div id="rrPactTitle" class="text-xs sm:text-sm font-black text-purple-200 truncate">恶魔契约已签订 · 须开满 3 枪</div>
+                <div id="rrPactDesc" class="text-[11px] text-rose-200/90 truncate">未满枪数不可撤离 · 奖金全线增幅 +40%</div>
+              </div>
+            </div>
+            <span id="rrPactBoostBadge" class="shrink-0 px-2 py-0.5 rounded-lg bg-purple-500/35 border border-purple-300/50 text-xs font-black text-amber-200">
+              ×1.40
+            </span>
+          </div>
+
+          <!-- Accumulated Pot LED -->
+          <div class="led-display rounded-2xl px-4 py-3 mb-4 text-center relative overflow-hidden">
+            <div class="text-[11px] uppercase tracking-[0.18em] text-amber-300/80 font-bold">
+              当前积累奖池（中枪即清零）
+            </div>
+            <div class="flex items-baseline justify-center gap-2 mt-0.5">
+              <span class="text-xl sm:text-2xl">💰</span>
+              <span id="rrPotDisplay" class="jackpot-text text-3xl sm:text-4xl font-black tracking-tight">0</span>
+              <span class="text-xs font-bold text-amber-400/90">金币</span>
+            </div>
+            <div id="rrNextGainHint" class="text-[11px] text-emerald-300/90 font-semibold mt-1">
+              选择投入金额并装弹开局 · 越往后每枪增量越高
+            </div>
+          </div>
+
+          <!-- Cylinder Visual & Live Telemetry -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center mb-4 bg-black/35 border border-rose-500/20 rounded-2xl p-3.5">
+            <!-- Revolving 6-Chamber SVG -->
+            <div class="sm:col-span-5 flex flex-col items-center justify-center relative">
+              <div class="text-rose-500 text-xs font-black tracking-wider mb-1">▼ 击发位</div>
+              <div class="relative w-40 h-40 flex items-center justify-center">
+                <svg id="rrCylinderSvg" class="cylinder-svg w-40 h-40 drop-shadow-[0_8px_18px_rgba(0,0,0,0.85)]" viewBox="0 0 200 200" aria-label="六发左轮弹巢">
+                  <defs>
+                    <radialGradient id="steelGrad" cx="35%" cy="30%" r="70%">
+                      <stop offset="0%" stop-color="#64748b" />
+                      <stop offset="55%" stop-color="#1e293b" />
+                      <stop offset="100%" stop-color="#090d16" />
+                    </radialGradient>
+                    <radialGradient id="hubGrad" cx="40%" cy="35%" r="65%">
+                      <stop offset="0%" stop-color="#fde68a" />
+                      <stop offset="60%" stop-color="#b45309" />
+                      <stop offset="100%" stop-color="#451a03" />
+                    </radialGradient>
+                  </defs>
+                  <!-- Outer Cylinder Body -->
+                  <circle cx="100" cy="100" r="88" fill="url(#steelGrad)" stroke="#94a3b8" stroke-width="3" />
+                  <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" stroke-dasharray="6 4" />
+                  <!-- 6 Chambers rendered dynamically by JS -->
+                  <g id="rrChambersGroup"></g>
+                  <!-- Center Axis -->
+                  <circle cx="100" cy="100" r="20" fill="url(#hubGrad)" stroke="#fef08a" stroke-width="2" />
+                  <circle cx="100" cy="100" r="7" fill="#0f172a" />
+                </svg>
+              </div>
+              <div id="rrSurvivalText" class="text-[11px] font-bold text-slate-300 mt-1.5">
+                6 孔装 1 弹 · 初始安全率 83.3%
+              </div>
+            </div>
+
+            <!-- Escalating Multiplier Ladder -->
+            <div class="sm:col-span-7 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                <span class="font-bold text-slate-200">递增奖池阶梯（越往后增幅越大）</span>
+                <span>安全率</span>
+              </div>
+              <div id="rrLadderList" class="space-y-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Banner -->
+          <div id="rrResultBanner" class="led-display rounded-xl px-3 py-2.5 mb-4 text-center min-h-[52px] flex flex-col justify-center">
+            <p id="rrResultMain" class="text-sm sm:text-base font-bold text-amber-200">投入金币装弹，挑战你的胆量与运气</p>
+            <p id="rrResultSub" class="text-[11px] text-slate-400 mt-0.5">每存活 1 枪即可选择「见好就收」带走奖池，或继续开枪博取更高增幅</p>
+          </div>
+
+          <!-- Stake Selector -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5 px-0.5">
+              <span class="font-medium">选择本局投入金额（与老虎机金币通用）</span>
+              <span class="text-amber-300 font-bold">余额：<span id="rrBalanceInline">1,000</span> 🪙</span>
+            </div>
+            <div id="rrStakeButtons" class="grid grid-cols-5 gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-12 gap-2">
+            <!-- Start Round Button (shown when idle) -->
+            <button id="rrStartBtn" type="button" class="col-span-12 spin-btn py-3.5 rounded-2xl text-base sm:text-lg font-black tracking-wide">
+              🔫 装弹开局 · 投入 100 金币
+            </button>
+
+            <!-- Active Round Controls (hidden when idle) -->
+            <button id="rrFireBtn" type="button" class="hidden col-span-7 trigger-btn py-3.5 rounded-2xl text-base sm:text-lg font-black tracking-wide">
+              💥 扣动扳机 · 第 1 枪
+            </button>
+            <button id="rrCashoutBtn" type="button" class="hidden col-span-5 cashout-btn py-3.5 rounded-2xl text-xs sm:text-sm font-black leading-tight px-2" disabled>
+              见好就收
+            </button>
+          </div>
+
+          <!-- Roulette Auto & Turbo Controls -->
+          <div class="grid grid-cols-12 gap-2 mt-2.5 items-center">
+            <button id="rrAutoBtn" type="button" class="col-span-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <span id="rrAutoLabel">自动</span>
+              <span id="rrAutoSub" class="text-[10px] text-slate-400 font-normal">关闭</span>
+            </button>
+            <button id="rrAutoTargetBtn" type="button" class="col-span-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-200 transition flex items-center justify-center gap-1" title="点击切换自动模式目标撤离枪数">
+              <span class="text-[10px] text-slate-400 font-normal">目标</span>
+              <span id="rrAutoTargetLabel">第2枪撤</span>
+            </button>
+            <button id="rrTurboBtn" type="button" class="col-span-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <span>极速</span>
+              <span id="rrTurboSub" class="text-[10px] text-slate-400 font-normal">标准</span>
+            </button>
+          </div>
+
+          <!-- Roulette Mini Stats -->
+          <div class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-800/80 text-center">
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">总对局</div>
+              <div id="rrStatRounds" class="text-xs sm:text-sm font-extrabold text-white">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">成功带走</div>
+              <div id="rrStatCashouts" class="text-xs sm:text-sm font-extrabold text-emerald-400">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">中枪清零</div>
+              <div id="rrStatBangs" class="text-xs sm:text-sm font-extrabold text-rose-400">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">单局最高</div>
+              <div id="rrStatBest" class="text-xs sm:text-sm font-extrabold text-amber-300">0</div>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-3 text-center">
+          规则：6 发弹巢藏 1 发实弹 · 开局有 50% 概率触发「😈 恶魔契约」：须开满 x 枪（2~5枪）方可撤离，x 越大奖金增幅越高（最高 +18%）
+        </p>
+      </div>
+
+      <!-- Game 3: 6-Dice Game (Solo Combos & VS Bot) -->
+      <div id="game-dice" class="hidden w-full flex flex-col items-center">
+        <div class="dice-shell w-full max-w-xl rounded-3xl p-4 sm:p-5">
+          <!-- Header & Mode Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.2em] text-emerald-400 font-extrabold">ROYAL 6-DICE · 六骰风云</div>
+              <h2 class="text-base sm:text-lg font-black text-slate-100">经典六骰摇奖 &amp; 人机对战</h2>
+            </div>
+            <div class="flex items-center bg-black/50 border border-emerald-500/30 rounded-xl p-0.5 gap-0.5">
+              <button type="button" id="diceModeSoloBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-emerald-500/25 text-emerald-200 border border-emerald-400/45">
+                🎲 单人组合
+              </button>
+              <button type="button" id="diceModeVsBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-slate-100 border border-transparent">
+                🤖 人机对战
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Dice Cup Stage -->
+          <div class="dice-tray rounded-2xl p-3.5 sm:p-4 mb-3.5 space-y-3">
+            <!-- Player Status Row -->
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-emerald-200" id="dicePlayerLabel">你的骰盅（点击骰盅可打开/盖上）</span>
+              <span id="dicePlayerCombo" class="px-2 py-0.5 rounded-full bg-black/45 border border-emerald-500/30 text-[11px] font-bold text-amber-300">
+                已盖盅 · 准备摇骰
+              </span>
+            </div>
+
+            <!-- 3D Shaker Cup + Platter with 6 Dice Inside -->
+            <div class="cup-stage">
+              <!-- Platter holding the 6 dice -->
+              <div id="dicePlatter" class="cup-base-platter">
+                <div id="dicePlayerGrid" class="grid grid-cols-3 gap-2 place-items-center">
+                  <!-- 6 dice rendered by JS -->
+                </div>
+              </div>
+
+              <!-- 3D Shaker Cup Lid (Click to Open!) -->
+              <button type="button" id="diceCupLid" class="cup-lid-wrap focus:outline-none" title="点击打开骰盅查看里面" aria-label="打开或盖上骰盅">
+                <svg id="diceCupSvg" viewBox="0 0 220 205" class="w-full h-full">
+                  <defs>
+                    <linearGradient id="cupBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop id="cupStop1" offset="0%" stop-color="#1d4ed8" />
+                      <stop id="cupStop2" offset="32%" stop-color="#3b82f6" />
+                      <stop id="cupStop3" offset="72%" stop-color="#2563eb" />
+                      <stop id="cupStop4" offset="100%" stop-color="#1e3a8a" />
+                    </linearGradient>
+                    <linearGradient id="cupGripGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#d6cbb8" />
+                      <stop offset="50%" stop-color="#9e927d" />
+                      <stop offset="100%" stop-color="#6b6152" />
+                    </linearGradient>
+                    <linearGradient id="cupTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#c4b8a5" />
+                      <stop offset="100%" stop-color="#786e5e" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Bottom Rim -->
+                  <ellipse cx="110" cy="176" rx="96" ry="22" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5" id="cupRimBottom" />
+                  <ellipse cx="110" cy="171" rx="92" ry="19" fill="url(#cupBodyGrad)" />
+                  <!-- Main Cup Body -->
+                  <path d="M 30 34 Q 26 104 20 168 A 90 19 0 0 0 200 168 Q 194 104 190 34 Z" fill="url(#cupBodyGrad)" />
+                  <!-- Subtle Specular Highlight -->
+                  <path d="M 52 44 Q 48 104 44 166" stroke="rgba(255,255,255,0.22)" stroke-width="8" stroke-linecap="round" fill="none" />
+                  <!-- Front Shield Grip Recess -->
+                  <path d="M 110 74 C 145 74 164 95 158 122 C 152 146 130 164 110 167 C 90 164 68 146 62 122 C 56 95 75 74 110 74 Z" fill="url(#cupGripGrad)" stroke="rgba(15,23,42,0.35)" stroke-width="2" />
+                  <!-- Top Rim & Concave Grip -->
+                  <ellipse cx="110" cy="34" rx="80" ry="20" fill="url(#cupBodyGrad)" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" />
+                  <ellipse cx="110" cy="33" rx="58" ry="13" fill="url(#cupTopGrad)" stroke="rgba(15,23,42,0.35)" stroke-width="1.5" />
+                </svg>
+                <span id="diceCupBadge" class="absolute bottom-7 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-black/65 border border-white/25 text-[11px] font-extrabold text-amber-200 whitespace-nowrap pointer-events-none">
+                  点此开盅
+                </span>
+              </button>
+            </div>
+
+            <!-- Bot Tray (only visible in VS Bot mode) -->
+            <div id="diceBotSection" class="hidden pt-3 border-t border-emerald-500/20">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-bold text-rose-300">🤖 机器庄家骰盅</span>
+                <span id="diceBotCombo" class="px-2 py-0.5 rounded-full bg-black/45 border border-rose-500/30 text-[11px] font-bold text-rose-200">
+                  已盖盅 · 等待对战
+                </span>
+              </div>
+              <div id="diceBotCovered" class="py-3 px-4 rounded-xl bg-black/45 border border-rose-500/25 text-center text-xs font-bold text-rose-200/80">
+                🏺 机器已摇好扣盅，开盅后同步揭晓双方点数
+              </div>
+              <div id="diceBotGrid" class="hidden flex flex-wrap items-center justify-center gap-2 py-1">
+                <!-- 6 bot dice rendered by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Result Banner -->
+          <div id="diceResultBanner" class="led-display rounded-xl px-3 py-2.5 mb-4 text-center min-h-[52px] flex flex-col justify-center">
+            <p id="diceResultMain" class="text-sm sm:text-base font-bold text-emerald-200">点击下方「摇」按钮摇晃骰盅，再点骰盅打开看里面</p>
+            <p id="diceResultSub" class="text-[11px] text-slate-400 mt-0.5">单人模式：亏损盈利比 1:1（50%:50%），回本及以上概率 30%</p>
+          </div>
+
+          <!-- Stake Selector -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5 px-0.5">
+              <span class="font-medium">选择单次下注（金币通用）</span>
+              <span class="text-amber-300 font-bold">余额：<span id="diceBalanceInline">1,000</span> 🪙</span>
+            </div>
+            <div id="diceStakeButtons" class="grid grid-cols-5 gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Iconic Bottom Controls: [开/盖盅]  [摇]  [换皮肤] -->
+          <div class="flex items-center justify-center gap-6 sm:gap-9 py-1">
+            <button id="diceToggleCupBtn" type="button" class="cup-side-btn text-slate-200" title="打开或盖上骰盅">
+              <span class="text-lg leading-none" id="diceToggleCupIcon">🔓</span>
+              <span class="text-[10px] font-bold mt-0.5" id="diceToggleCupText">开盅</span>
+            </button>
+
+            <button id="diceRollBtn" type="button" class="yao-btn" title="摇骰子">
+              摇
+            </button>
+
+            <button id="diceSkinBtn" type="button" class="cup-side-btn text-slate-200" title="切换骰盅皮肤">
+              <span class="text-lg leading-none">🎨</span>
+              <span class="text-[10px] font-bold mt-0.5" id="diceSkinText">经典蓝</span>
+            </button>
+          </div>
+
+          <!-- Dice Auto & Turbo Controls -->
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button id="diceAutoBtn" type="button" class="py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <span id="diceAutoLabel">自动摇开</span>
+              <span id="diceAutoSub" class="text-[10px] text-slate-400 font-normal">关闭</span>
+            </button>
+            <button id="diceTurboBtn" type="button" class="py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex items-center justify-center gap-1.5">
+              <span>极速模式</span>
+              <span id="diceTurboSub" class="text-[10px] text-slate-400 font-normal">标准</span>
+            </button>
+          </div>
+
+          <!-- Compact Combo Paytable (Solo) / VS Rules (Bot) -->
+          <div id="diceSoloRules" class="mt-4 bg-black/40 border border-emerald-500/20 rounded-xl p-3">
+            <div class="flex items-center justify-between text-[11px] mb-2">
+              <span class="font-extrabold text-emerald-200">单人点数组合赔率表</span>
+              <span class="text-slate-400">亏损50% : 盈利50% · 回本+30%</span>
+            </div>
+            <div id="dicePaytableGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div id="diceVsRules" class="hidden mt-4 bg-black/40 border border-rose-500/25 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
+            <div class="font-extrabold text-rose-200">🤖 人机对战规则</div>
+            <p class="text-slate-400">双方各摇 6 颗骰子，先比牌型大小（六条 &gt; 五条 &gt; 四条 &gt; 大顺子 &gt; 葫芦 &gt; 三对 &gt; 三条 &gt; 两对 &gt; 散牌），同牌型比 6 骰总点数。胜者赢 <b class="text-emerald-300">1.95×</b>（仿经典赌桌 5% 抽水，四条及以上大胜额外奖 <b class="text-amber-300">+0.15×</b>），平局退还本金。</p>
+          </div>
+
+          <!-- Dice Mini Stats -->
+          <div class="grid grid-cols-4 gap-2 mt-3.5 pt-3 border-t border-slate-800/80 text-center">
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">总摇骰</div>
+              <div id="diceStatRolls" class="text-xs sm:text-sm font-extrabold text-white">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">单人盈利率</div>
+              <div id="diceStatWinRate" class="text-xs sm:text-sm font-extrabold text-amber-300">0.0%</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">单人回本+</div>
+              <div id="diceStatBeRate" class="text-xs sm:text-sm font-extrabold text-emerald-300">0.0%</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">人机战绩</div>
+              <div id="diceStatVs" class="text-xs sm:text-sm font-extrabold text-sky-300">0胜0负</div>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-3 text-center">
+          提示：按键盘 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px]">Space</kbd> 亦可直接摇骰 / 开盅 · 全部游戏与事件奖励共用金币
+        </p>
+      </div>
+
+      <!-- Game 4: Seven Traditional Chinese Lanterns -->
+      <div id="game-lantern" class="hidden w-full flex flex-col items-center">
+        <div class="lantern-shell w-full max-w-xl rounded-3xl p-4 sm:p-5">
+          <!-- Header & Mode Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div>
+              <div class="text-[11px] uppercase tracking-[0.2em] text-amber-400 font-extrabold">SEVEN LANTERNS · 传统七星灯笼</div>
+              <h2 class="text-base sm:text-lg font-black text-amber-100">七星花灯 · 点灯系统</h2>
+            </div>
+            <div class="flex items-center bg-black/55 border border-amber-500/35 rounded-xl p-0.5 gap-0.5">
+              <button type="button" id="lanternModeBasicBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition bg-amber-500/25 text-amber-200 border border-amber-400/50">
+                🏮 基础版 (10币)
+              </button>
+              <button type="button" id="lanternModeAdvBtn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition text-slate-400 hover:text-slate-100 border border-transparent">
+                🔥 进阶版 (20币)
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress & Prize Banner -->
+          <div class="led-display rounded-2xl px-4 py-2.5 mb-3.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-amber-300/80 font-bold">当前点亮进度</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="lanternLitCount" class="text-2xl font-black text-amber-300">0</span>
+                <span class="text-xs font-bold text-slate-400">/ 7 盏灯笼</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] uppercase tracking-wider text-rose-300/80 font-bold" id="lanternPrizeLabel">七灯全亮奖励（小奖）</div>
+              <div id="lanternPrizeValue" class="text-lg sm:text-xl font-black text-amber-300 mt-0.5">小奖 +1,200 🪙</div>
+            </div>
+          </div>
+
+          <!-- Seven Traditional Chinese Lanterns Stage -->
+          <div class="lantern-stage rounded-2xl overflow-hidden mb-3.5">
+            <!-- Ornate Wooden Beam -->
+            <div class="lantern-eaves h-5 w-full flex items-center justify-around px-4">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300/80"></span>
+            </div>
+
+            <!-- 7 Hanging Lanterns (4 top + 3 bottom on narrow, or 7 across on wider) -->
+            <div id="lanternGrid" class="grid grid-cols-4 sm:grid-cols-7 gap-y-3 gap-x-1 px-2.5 pt-1 pb-4 place-items-center">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Status Banner -->
+          <div id="lanternResultBanner" class="led-display rounded-xl px-3 py-2.5 mb-4 text-center min-h-[52px] flex flex-col justify-center">
+            <p id="lanternResultMain" class="text-sm sm:text-base font-bold text-amber-200">点击下方按钮随机点亮一盏中国传统灯笼</p>
+            <p id="lanternResultSub" class="text-[11px] text-slate-400 mt-0.5">基础版 10 金币/次：点到已亮灯笼仅熄灭该灯，七灯全亮获「小奖」</p>
+          </div>
+
+          <!-- Action Controls -->
+          <div class="grid grid-cols-12 gap-2 items-center">
+            <button id="lanternAutoBtn" type="button" class="col-span-3 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex flex-col items-center justify-center leading-tight">
+              <span id="lanternAutoLabel">自动</span>
+              <span id="lanternAutoSub" class="text-[10px] text-slate-400 font-normal">关闭</span>
+            </button>
+
+            <button id="lanternLightBtn" type="button" class="col-span-6 lantern-btn-basic py-3.5 rounded-2xl text-sm sm:text-base font-black tracking-wide">
+              🏮 随机点灯 · 10 金币
+            </button>
+
+            <button id="lanternFastBtn" type="button" class="col-span-3 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition flex flex-col items-center justify-center leading-tight">
+              <span>疾速</span>
+              <span id="lanternFastSub" class="text-[10px] text-slate-400 font-normal">标准</span>
+            </button>
+          </div>
+
+          <!-- Mode Rules Box -->
+          <div class="mt-4 bg-black/40 border border-amber-500/20 rounded-xl p-3 text-[11px] text-slate-300 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-amber-200" id="lanternRuleTitle">🏮 基础版规则（10 金币 / 次）</span>
+              <span class="text-amber-300 font-bold">余额：<span id="lanternBalanceInline">1,000</span> 🪙</span>
+            </div>
+            <p id="lanternRuleDesc" class="text-slate-400">每次随机抽取七盏灯笼之一：若该灯熄灭则点亮；若点到重复的已亮灯笼，仅熄灭重复的那一盏。七盏灯笼全部点亮即可触发庆祝动画并获得「小奖」！</p>
+          </div>
+
+          <!-- Mini Stats -->
+          <div class="grid grid-cols-4 gap-2 mt-3.5 pt-3 border-t border-slate-800/80 text-center">
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">本轮点击</div>
+              <div id="lanternStatClicks" class="text-xs sm:text-sm font-extrabold text-white">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">小奖通关</div>
+              <div id="lanternStatBasicWins" class="text-xs sm:text-sm font-extrabold text-amber-300">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">大奖通关</div>
+              <div id="lanternStatAdvWins" class="text-xs sm:text-sm font-extrabold text-rose-400">0</div>
+            </div>
+            <div class="bg-black/40 rounded-lg py-1.5 px-1">
+              <div class="text-[10px] text-slate-400">历史最高亮</div>
+              <div id="lanternStatPeak" class="text-xs sm:text-sm font-extrabold text-emerald-300">0/7</div>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 mt-3 text-center">
+          提示：基础版与进阶版灯笼进度独立保存 · 按空格键亦可快速点灯
+        </p>
+      </div>
+    </section>
+
+    <!-- Right Column: Event Rewards / Paytable & Probability / History -->
+    <section class="lg:col-span-5 w-full">
+      <div class="bg-slate-900/85 border border-amber-500/25 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-sm">
+        <!-- Tabs -->
+        <div class="grid grid-cols-3 border-b border-slate-800 bg-black/40 p-1 gap-1" role="tablist">
+          <button type="button" data-tab="events" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-500/20 text-amber-300 border border-amber-500/35">
+            🎁 事件奖励
+          </button>
+          <button type="button" data-tab="paytable" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-slate-200 border border-transparent">
+            📊 赔率与概率
+          </button>
+          <button type="button" data-tab="history" class="tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-400 hover:text-slate-200 border border-transparent">
+            📜 记录
+          </button>
+        </div>
+
+        <!-- Tab 1: Custom Event Rewards -->
+        <div id="tab-events" class="tab-panel p-4 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-amber-200">自行选择事件 · 领取金币奖励</h2>
+              <p class="text-xs text-slate-400 mt-0.5">将现实目标或自定义事件与金币挂钩，完成后点击即可入账</p>
+            </div>
+            <button id="toggleAddEventBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+              + 新增事件
+            </button>
+          </div>
+
+          <!-- Add Custom Event Form (collapsible) -->
+          <form id="addEventForm" class="hidden bg-slate-950/80 border border-amber-500/30 rounded-xl p-3 space-y-2.5">
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-8">
+                <label for="eventNameInput" class="block text-[11px] text-slate-400 mb-1">事件名称</label>
+                <input id="eventNameInput" type="text" maxlength="24" placeholder="例如：读完一章论文 / 跑步5公里" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400" required />
+              </div>
+              <div class="col-span-4">
+                <label for="eventCoinsInput" class="block text-[11px] text-slate-400 mb-1">奖励金币</label>
+                <input id="eventCoinsInput" type="number" min="10" max="50000" step="10" value="300" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-amber-300 font-bold focus:outline-none focus:border-amber-400" required />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400">图标：</span>
+                <div id="iconPicker" class="flex items-center gap-1">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="cancelAddEventBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">取消</button>
+                <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">保存事件</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Event List -->
+          <div id="eventList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Tab 2: Paytable & Probability Engine -->
+        <div id="tab-paytable" class="tab-panel hidden p-4 space-y-4">
+          <!-- Probability Rule Visualization -->
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-amber-200">核心概率分布控制</h3>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">理论返还率 95.7%</span>
+            </div>
+
+            <!-- Visual Bar -->
+            <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-800 border border-slate-700">
+              <div style="width: 55%" class="bg-rose-500/85" title="亏损/未中奖 55%"></div>
+              <div style="width: 32%" class="bg-amber-400/85" title="局部返还(0.5x) 32%"></div>
+              <div style="width: 13%" class="bg-emerald-400" title="回本及以上(>=1x) 13%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+              <div class="flex items-center gap-1 text-rose-300">
+                <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                <span>亏损 <b>55.0%</b></span>
+              </div>
+              <div class="flex items-center gap-1 text-amber-300">
+                <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                <span>小回血 <b>32.0%</b></span>
+              </div>
+              <div class="flex items-center gap-1 text-emerald-300">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+                <span>回本+ <b>13.0%</b></span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              亏损与中奖返还严格控制在 <b class="text-slate-200">55 : 45</b>；在 45% 盈利返还中，回本及以上（≥1×）占比为 <b class="text-emerald-300">28.89%</b>（总概率 13%，严格低于 30%），777 终极大奖概率 <b class="text-amber-300">0.02%</b>（1/5000）。
+            </p>
+          </div>
+
+          <!-- Paytable -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-xl overflow-hidden">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-2 px-3 text-left font-semibold">中线组合</th>
+                  <th class="py-2 px-2 text-right font-semibold">倍率</th>
+                  <th class="py-2 px-3 text-right font-semibold">概率</th>
+                </tr>
+              </thead>
+              <tbody id="paytableBody" class="divide-y divide-slate-800/70">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Live Stats + Monte Carlo Verifier -->
+          <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold text-slate-200">本局实测统计</h3>
+              <button id="resetStatsBtn" type="button" class="text-[11px] text-slate-400 hover:text-rose-300 transition">重置统计</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="bg-slate-900/90 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400">总旋转</div>
+                <div id="statSpins" class="text-sm font-extrabold text-white">0</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400">亏损占比</div>
+                <div id="statLossRate" class="text-sm font-extrabold text-rose-300">0.0%</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400">返还占比</div>
+                <div id="statWinRate" class="text-sm font-extrabold text-amber-300">0.0%</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg p-2">
+                <div class="text-[10px] text-slate-400">盈利中回本+</div>
+                <div id="statBreakEvenRate" class="text-sm font-extrabold text-emerald-300">0.0%</div>
+              </div>
+            </div>
+
+            <div class="pt-1 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <button id="simulateBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold transition">
+                🧪 一键模拟 10,000 次验算概率
+              </button>
+              <span id="simResultText" class="text-[11px] text-slate-400">不影响当前金币</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Activity History -->
+        <div id="tab-history" class="tab-panel hidden p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-amber-200">金币流水与中奖记录</h2>
+              <p class="text-xs text-slate-400">记录最近 50 条老虎机、轮盘赌、摇骰子与事件奖励</p>
+            </div>
+            <button id="clearHistoryBtn" type="button" class="text-xs text-slate-400 hover:text-rose-300 transition">清空记录</button>
+          </div>
+          <div id="historyList" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Grand Jackpot Celebration Modal -->
+  <div id="jackpotModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="cabinet-shell max-w-md w-full rounded-3xl p-6 text-center space-y-4 border-amber-300">
+      <div class="text-5xl">🏆🎰💎</div>
+      <div class="text-xs uppercase tracking-[0.28em] text-amber-300 font-extrabold">GRAND JACKPOT · 万分之二奇迹</div>
+      <h2 class="jackpot-text text-4xl font-black">777 终极大奖！</h2>
+      <p class="text-sm text-slate-300">恭喜触发极小概率三连红 777，赢得 500× 倍率及全部累计奖池！</p>
+      <div class="led-display rounded-2xl py-3 px-4">
+        <span class="text-xs text-slate-400 block">本次总奖励</span>
+        <span id="jackpotModalAmount" class="text-3xl font-black text-amber-300">+50,000 金币</span>
+      </div>
+      <button id="closeJackpotModalBtn" type="button" class="w-full spin-btn py-3 rounded-xl font-black text-base">
+        收下大奖
+      </button>
+    </div>
+  </div>
+
+  <!-- Seven Lanterns Celebration Modal -->
+  <div id="lanternWinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="lantern-shell max-w-md w-full rounded-3xl p-6 text-center space-y-4 border-amber-300">
+      <div class="text-5xl">🏮✨🎆</div>
+      <div id="lanternWinTag" class="text-xs uppercase tracking-[0.26em] text-amber-300 font-extrabold">七星齐亮 · 花灯满堂</div>
+      <h2 id="lanternWinTitle" class="jackpot-text text-3xl sm:text-4xl font-black">恭喜获得小奖！</h2>
+      <p id="lanternWinDesc" class="text-sm text-slate-200">七盏中国传统灯笼已全部点亮，红火满堂！</p>
+      <div class="led-display rounded-2xl py-3 px-4">
+        <span class="text-xs text-slate-400 block">本次点灯奖励</span>
+        <span id="lanternWinAmount" class="text-3xl font-black text-amber-300">+1,200 金币</span>
+      </div>
+      <button id="closeLanternWinModalBtn" type="button" class="w-full spin-btn py-3 rounded-xl font-black text-base">
+        收下奖励 · 开启新一轮
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. SYMBOLS & EXACT PROBABILITY TABLE
+      // ==========================================
+      // Exact probability design:
+      // - 55.00% Loss (0x)
+      // - 45.00% Hit/Payout (>0x):
+      //     - 32.00% Partial Return (0.5x, 1 or 2 Cherries on payline)
+      //     - 13.00% Break-even & Above (>=1x): 13 / 45 = 28.89% (< 30%!)
+      //         - 5.00%  1x   (3x Lemon)
+      //         - 3.50%  2x   (3x Watermelon)
+      //         - 2.50%  5x   (3x BAR)
+      //         - 1.20%  10x  (3x Bell)
+      //         - 0.60%  25x  (3x Crown)
+      //         - 0.18%  100x (3x Diamond)
+      //         - 0.02%  500x + Progressive Jackpot (3x Red 777) -> 1 in 5,000!
+      const SYMBOLS = [
+        { id: 'SEVEN', label: '777', type: '777', name: '红777' },
+        { id: 'DIAMOND', label: '💎', type: 'emoji', name: '蓝钻' },
+        { id: 'CROWN', label: '👑', type: 'emoji', name: '皇冠' },
+        { id: 'BELL', label: '🔔', type: 'emoji', name: '金铃' },
+        { id: 'BAR', label: 'BAR', type: 'bar', name: 'BAR' },
+        { id: 'MELON', label: '🍉', type: 'emoji', name: '西瓜' },
+        { id: 'LEMON', label: '🍋', type: 'emoji', name: '柠檬' },
+        { id: 'CHERRY', label: '🍒', type: 'emoji', name: '樱桃' }
+      ];
+
+      const SYMBOL_MAP = Object.fromEntries(SYMBOLS.map(s => [s.id, s]));
+
+      const OUTCOME_TIERS = [
+        { key: 'JACKPOT', label: '777 终极大奖', combo: '777 · 777 · 777', symbolId: 'SEVEN', multiplier: 500, isJackpot: true, prob: 0.02, tier: 'jackpot' },
+        { key: 'DIAMOND', label: '蓝钻超级奖', combo: '💎 · 💎 · 💎', symbolId: 'DIAMOND', multiplier: 90, isJackpot: false, prob: 0.18, tier: 'mega' },
+        { key: 'CROWN', label: '皇冠豪华奖', combo: '👑 · 👑 · 👑', symbolId: 'CROWN', multiplier: 25, isJackpot: false, prob: 0.60, tier: 'big' },
+        { key: 'BELL', label: '金铃丰厚奖', combo: '🔔 · 🔔 · 🔔', symbolId: 'BELL', multiplier: 10, isJackpot: false, prob: 1.20, tier: 'big' },
+        { key: 'BAR', label: '经典 BAR', combo: 'BAR · BAR · BAR', symbolId: 'BAR', multiplier: 5, isJackpot: false, prob: 2.50, tier: 'mid' },
+        { key: 'MELON', label: '西瓜翻倍', combo: '🍉 · 🍉 · 🍉', symbolId: 'MELON', multiplier: 2, isJackpot: false, prob: 3.50, tier: 'mid' },
+        { key: 'LEMON', label: '柠檬回本', combo: '🍋 · 🍋 · 🍋', symbolId: 'LEMON', multiplier: 1, isJackpot: false, prob: 5.00, tier: 'even' },
+        { key: 'CHERRY_PARTIAL', label: '樱桃小回血', combo: '🍒（任意1~2颗）', symbolId: 'CHERRY', multiplier: 0.5, isJackpot: false, prob: 32.00, tier: 'partial' },
+        { key: 'LOSS', label: '未中奖', combo: '未形成中奖组合', symbolId: null, multiplier: 0, isJackpot: false, prob: 55.00, tier: 'loss' }
+      ];
+
+      const BET_OPTIONS = [10, 20, 50, 100, 200];
+      const RR_STAKE_OPTIONS = [50, 100, 200, 500, 1000];
+      // 6-chamber revolver, 1 live bullet -> max 5 safe shots.
+      // Shot 1 recovers 90% of stake; Shot 2 boosts profit to 1.55x; subsequent increments strictly accelerate (+0.65x, +0.80x, +1.25x, +3.00x)
+      const RR_LADDER = [
+        { shot: 1, mult: 0.90, inc: 0.90, isFirst: true, safeProb: '5/6 (83.3%)' },
+        { shot: 2, mult: 1.35, inc: 0.45, isFirst: false, safeProb: '4/5 (80.0%)' },
+        { shot: 3, mult: 1.86, inc: 0.51, isFirst: false, safeProb: '3/4 (75.0%)' },
+        { shot: 4, mult: 2.82, inc: 0.96, isFirst: false, safeProb: '2/3 (66.7%)' },
+        { shot: 5, mult: 5.70, inc: 2.88, isFirst: false, safeProb: '1/2 (50.0%)' }
+      ];
+      // Devil's Pact: 50% trigger chance on round start, x in {2, 3, 4, 5}.
+      // Calibrated so combined RTP (50% normal + 50% pact) sits at ~97.8% (classic casino table range).
+      const RR_DEVIL_PACTS = {
+        2: { minShots: 2, boost: 1.05, pctText: '+5%', title: '初级恶魔契约' },
+        3: { minShots: 3, boost: 1.08, pctText: '+8%', title: '猩红恶魔契约' },
+        4: { minShots: 4, boost: 1.12, pctText: '+12%', title: '深渊恶魔契约' },
+        5: { minShots: 5, boost: 1.18, pctText: '+18%', title: '终极恶魔血契' }
+      };
+      const DICE_STAKE_OPTIONS = [20, 50, 100, 200, 500];
+      // Solo 6-Dice probability table:
+      // Loss = 50.0%, Win (>0x) = 50.0% (exact 1:1 ratio)
+      // Break-even & above (>=1x) = 30.0% (14 + 8 + 4 + 2.2 + 1.2 + 0.5 + 0.1 = 30.0%)
+      const DICE_TIERS = [
+        { key: 'SIX_KIND', rank: 8, name: '六条豹子', mult: 100.0, prob: 0.1 },
+        { key: 'FIVE_KIND', rank: 7, name: '五条同点', mult: 25.0, prob: 0.5 },
+        { key: 'FOUR_KIND', rank: 6, name: '四条同点', mult: 10.0, prob: 1.2 },
+        { key: 'STRAIGHT', rank: 5, name: '大顺子(1-6)', mult: 5.0, prob: 2.2 },
+        { key: 'FULL_HOUSE', rank: 4, name: '豪华葫芦', mult: 3.0, prob: 4.0 },
+        { key: 'THREE_PAIR', rank: 3, name: '三对成双', mult: 1.8, prob: 8.0 },
+        { key: 'THREE_KIND', rank: 2, name: '三条回本', mult: 1.0, prob: 14.0 },
+        { key: 'TWO_PAIR', rank: 1, name: '两对回血', mult: 0.5, prob: 20.0 },
+        { key: 'LOSS', rank: 0, name: '散牌未中', mult: 0, prob: 50.0 }
+      ];
+      const EVENT_ICONS = ['🎯', '📚', '🏃', '☀️', '🧹', '💡', '🎵', '🎁'];
+      const STORAGE_KEY = 'royal_slot_777_state_v1';
+
+      const DEFAULT_EVENTS = [
+        { id: 'evt_checkin', name: '每日签到打卡', coins: 500, icon: '☀️', claimedCount: 0, builtin: true },
+        { id: 'evt_focus', name: '完成一次专注学习 / 工作', coins: 300, icon: '📚', claimedCount: 0, builtin: true },
+        { id: 'evt_sport', name: '运动健身 30 分钟', coins: 350, icon: '🏃', claimedCount: 0, builtin: true },
+        { id: 'evt_task', name: '完成一项待办事项', coins: 200, icon: '🎯', claimedCount: 0, builtin: true },
+        { id: 'evt_relief', name: '幸运补给站（随时领币）', coins: 200, icon: '🎁', claimedCount: 0, builtin: true }
+      ];
+
+      // ==========================================
+      // 2. STATE & PERSISTENCE
+      // ==========================================
+      let state = {
+        coins: 1000,
+        bet: 20,
+        jackpotPool: 50000,
+        lastWin: 0,
+        soundOn: true,
+        turbo: false,
+        autoSpin: false,
+        spinning: false,
+        selectedIcon: '🎯',
+        currentReels: ['SEVEN', 'SEVEN', 'SEVEN'],
+        stats: {
+          spins: 0,
+          losses: 0,
+          wins: 0, // payout > 0 (partial + break-even+)
+          breakEvenOrMore: 0, // payout >= bet
+          jackpots: 0,
+          maxWin: 0
+        },
+        activeGame: 'slot',
+        roulette: {
+          stake: 100,
+          active: false,
+          busy: false,
+          auto: false,
+          autoTarget: 2,
+          turbo: false,
+          bulletIndex: -1,
+          shotsFired: 0,
+          pot: 0,
+          devilPact: null, // null or { minShots: 2..5, boost: 1.2..2.2, pctText, title }
+          rotationDeg: 0,
+          chamberStates: ['unknown', 'unknown', 'unknown', 'unknown', 'unknown', 'unknown'],
+          stats: {
+            rounds: 0,
+            cashouts: 0,
+            bangs: 0,
+            bestPot: 0
+          }
+        },
+        dice: {
+          mode: 'solo', // 'solo' or 'vs'
+          stake: 50,
+          rolling: false,
+          auto: false,
+          turbo: false,
+          cupOpen: false,
+          pendingReveal: false,
+          pendingSoloTier: null,
+          cupSkinIndex: 0,
+          playerDice: [1, 2, 3, 4, 5, 6],
+          botDice: [6, 5, 4, 3, 2, 1],
+          stats: {
+            soloRolls: 0,
+            soloWins: 0,
+            soloBreakEven: 0,
+            vsWins: 0,
+            vsLosses: 0,
+            vsDraws: 0
+          }
+        },
+        lantern: {
+          mode: 'basic', // 'basic' (10 coins) or 'advanced' (20 coins)
+          busy: false,
+          fast: false,
+          auto: false,
+          cursorIdx: -1,
+          lastBadIdx: -1,
+          basicLamps: [false, false, false, false, false, false, false],
+          advLamps: [false, false, false, false, false, false, false],
+          basicClicks: 0,
+          advClicks: 0,
+          stats: {
+            basicWins: 0,
+            advWins: 0,
+            peakLit: 0
+          }
+        },
+        events: DEFAULT_EVENTS.map(e => ({ ...e })),
+        history: []
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.coins === 'number' && !Number.isNaN(saved.coins)) state.coins = Math.max(0, Math.floor(saved.coins));
+          if (BET_OPTIONS.includes(saved.bet)) state.bet = saved.bet;
+          if (typeof saved.jackpotPool === 'number' && saved.jackpotPool >= 10000) state.jackpotPool = Math.floor(saved.jackpotPool);
+          if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+          if (typeof saved.turbo === 'boolean') state.turbo = saved.turbo;
+          if (saved.stats && typeof saved.stats.spins === 'number') {
+            state.stats = { ...state.stats, ...saved.stats };
+          }
+          if (Array.isArray(saved.events) && saved.events.length > 0) {
+            state.events = saved.events;
+          }
+          if (Array.isArray(saved.history)) {
+            state.history = saved.history.slice(0, 50);
+          }
+          if (saved.rouletteStake && RR_STAKE_OPTIONS.includes(saved.rouletteStake)) {
+            state.roulette.stake = saved.rouletteStake;
+          }
+          if (saved.rouletteStats && typeof saved.rouletteStats.rounds === 'number') {
+            state.roulette.stats = { ...state.roulette.stats, ...saved.rouletteStats };
+          }
+          if (saved.diceStake && DICE_STAKE_OPTIONS.includes(saved.diceStake)) {
+            state.dice.stake = saved.diceStake;
+          }
+          if (saved.diceStats && typeof saved.diceStats.soloRolls === 'number') {
+            state.dice.stats = { ...state.dice.stats, ...saved.diceStats };
+          }
+          if (saved.lantern) {
+            if (Array.isArray(saved.lantern.basicLamps) && saved.lantern.basicLamps.length === 7) {
+              state.lantern.basicLamps = saved.lantern.basicLamps.map(Boolean);
+            }
+            if (Array.isArray(saved.lantern.advLamps) && saved.lantern.advLamps.length === 7) {
+              state.lantern.advLamps = saved.lantern.advLamps.map(Boolean);
+            }
+            if (typeof saved.lantern.basicClicks === 'number') state.lantern.basicClicks = saved.lantern.basicClicks;
+            if (typeof saved.lantern.advClicks === 'number') state.lantern.advClicks = saved.lantern.advClicks;
+            if (saved.lantern.stats) state.lantern.stats = { ...state.lantern.stats, ...saved.lantern.stats };
+          }
+        } catch (e) {
+          // Ignore storage errors in sandboxed environments
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            coins: state.coins,
+            bet: state.bet,
+            jackpotPool: state.jackpotPool,
+            soundOn: state.soundOn,
+            turbo: state.turbo,
+            stats: state.stats,
+            rouletteStake: state.roulette.stake,
+            rouletteStats: state.roulette.stats,
+            diceStake: state.dice.stake,
+            diceStats: state.dice.stats,
+            lantern: {
+              basicLamps: state.lantern.basicLamps,
+              advLamps: state.lantern.advLamps,
+              basicClicks: state.lantern.basicClicks,
+              advClicks: state.lantern.advClicks,
+              stats: state.lantern.stats
+            },
+            events: state.events,
+            history: state.history.slice(0, 50)
+          }));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      // ==========================================
+      // 3. WEB AUDIO SYNTHESIZER (NO EXTERNAL FILES)
+      // ==========================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.08, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      const SFX = {
+        lever() {
+          playTone(170, 0.08, 'triangle', 0.12, 0);
+          playTone(110, 0.11, 'sawtooth', 0.06, 0.05);
+        },
+        reelStop(index) {
+          playTone(220 + index * 45, 0.09, 'triangle', 0.1, 0);
+        },
+        coinClaim() {
+          playTone(880, 0.11, 'sine', 0.09, 0);
+          playTone(1318.5, 0.18, 'sine', 0.09, 0.07);
+        },
+        partialWin() {
+          playTone(523.25, 0.12, 'triangle', 0.08, 0);
+          playTone(659.25, 0.16, 'triangle', 0.08, 0.09);
+        },
+        win() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => playTone(n, 0.18, 'triangle', 0.09, i * 0.075));
+        },
+        bigWin() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+          notes.forEach((n, i) => playTone(n, 0.24, 'square', 0.06, i * 0.08));
+        },
+        jackpot() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98, 2093.0];
+          notes.forEach((n, i) => playTone(n, 0.3, 'sawtooth', 0.07, i * 0.09));
+        },
+        loss() {
+          playTone(190, 0.12, 'sine', 0.05, 0);
+        },
+        cylinderSpin() {
+          for (let i = 0; i < 6; i++) {
+            playTone(620 + i * 35, 0.035, 'square', 0.04, i * 0.055);
+          }
+        },
+        dryFire(shotNum) {
+          // Metallic hammer click + escalating tension chime
+          playTone(950, 0.03, 'square', 0.08, 0);
+          playTone(420, 0.04, 'triangle', 0.07, 0.02);
+          playTone(480 + shotNum * 110, 0.16, 'sine', 0.08, 0.09);
+        },
+        gunshot() {
+          const ctx = ensureAudio();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          // Filtered white-noise burst
+          const bufSize = Math.floor(ctx.sampleRate * 0.45);
+          const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.09));
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1600, now);
+          filter.frequency.exponentialRampToValueAtTime(140, now + 0.4);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+          // Low sub-bass punch
+          playTone(95, 0.25, 'sawtooth', 0.18, 0);
+        },
+        devilPact() {
+          // Ominous dark tritone chord
+          playTone(146.83, 0.35, 'sawtooth', 0.08, 0);
+          playTone(207.65, 0.38, 'sawtooth', 0.07, 0.06);
+          playTone(293.66, 0.42, 'triangle', 0.08, 0.12);
+        },
+        diceShake() {
+          for (let i = 0; i < 8; i++) {
+            playTone(360 + Math.random() * 480, 0.032, 'triangle', 0.055, i * 0.07);
+          }
+        },
+        diceLand() {
+          playTone(260, 0.06, 'triangle', 0.08, 0);
+          playTone(510, 0.05, 'sine', 0.05, 0.03);
+        },
+        lanternTick(i) {
+          const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+          playTone(pentatonic[i % pentatonic.length], 0.055, 'sine', 0.05, 0);
+        },
+        lanternLit(litCount) {
+          const base = 440 + litCount * 70;
+          playTone(base, 0.14, 'triangle', 0.09, 0);
+          playTone(base * 1.25, 0.18, 'sine', 0.08, 0.06);
+        },
+        lanternOut(isMass) {
+          playTone(260, 0.14, 'sawtooth', 0.07, 0);
+          playTone(isMass ? 130 : 185, isMass ? 0.28 : 0.16, 'triangle', 0.09, 0.07);
+        },
+        lanternWin(isGrand) {
+          const notes = isGrand
+            ? [523.25, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98]
+            : [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, i) => playTone(n, 0.26, 'triangle', 0.09, i * 0.085));
+        }
+      };
+
+      // ==========================================
+      // 4. RNG & REEL COMBINATION GENERATOR
+      // ==========================================
+      function drawOutcome() {
+        const r = Math.random() * 100;
+        let acc = 0;
+        for (const tier of OUTCOME_TIERS) {
+          acc += tier.prob;
+          if (r < acc) return tier;
+        }
+        return OUTCOME_TIERS[OUTCOME_TIERS.length - 1];
+      }
+
+      const NON_CHERRY_IDS = SYMBOLS.filter(s => s.id !== 'CHERRY').map(s => s.id);
+
+      function randomItem(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function buildReelsForOutcome(outcome) {
+        if (outcome.tier === 'loss') {
+          // Guaranteed non-winning: no Cherries, and not 3-of-a-kind
+          let a = randomItem(NON_CHERRY_IDS);
+          let b = randomItem(NON_CHERRY_IDS);
+          let c = randomItem(NON_CHERRY_IDS);
+          while (a === b && b === c) {
+            c = randomItem(NON_CHERRY_IDS);
+          }
+          return [a, b, c];
+        }
+
+        if (outcome.key === 'CHERRY_PARTIAL') {
+          // 1 or 2 Cherries on the center payline, rest non-cherry
+          const cherryCount = Math.random() < 0.68 ? 1 : 2;
+          const result = [randomItem(NON_CHERRY_IDS), randomItem(NON_CHERRY_IDS), randomItem(NON_CHERRY_IDS)];
+          const positions = [0, 1, 2].sort(() => Math.random() - 0.5);
+          for (let i = 0; i < cherryCount; i++) {
+            result[positions[i]] = 'CHERRY';
+          }
+          return result;
+        }
+
+        // Exact 3-of-a-kind match for >= 1x wins
+        return [outcome.symbolId, outcome.symbolId, outcome.symbolId];
+      }
+
+      // ==========================================
+      // 5. DOM REFERENCES & RENDER HELPERS
+      // ==========================================
+      const el = {
+        headerCoins: document.getElementById('headerCoins'),
+        jackpotDisplay: document.getElementById('jackpotDisplay'),
+        balanceDisplay: document.getElementById('balanceDisplay'),
+        betDisplay: document.getElementById('betDisplay'),
+        lastWinDisplay: document.getElementById('lastWinDisplay'),
+        resultBanner: document.getElementById('resultBanner'),
+        resultMain: document.getElementById('resultMain'),
+        resultSub: document.getElementById('resultSub'),
+        paylineBar: document.getElementById('paylineBar'),
+        betButtons: document.getElementById('betButtons'),
+        maxBetBtn: document.getElementById('maxBetBtn'),
+        spinBtn: document.getElementById('spinBtn'),
+        leverBtn: document.getElementById('leverBtn'),
+        autoSpinBtn: document.getElementById('autoSpinBtn'),
+        autoSpinLabel: document.getElementById('autoSpinLabel'),
+        autoSpinSub: document.getElementById('autoSpinSub'),
+        turboBtn: document.getElementById('turboBtn'),
+        turboSub: document.getElementById('turboSub'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundIcon: document.getElementById('soundIcon'),
+        soundLabel: document.getElementById('soundLabel'),
+        reelStrips: [
+          document.getElementById('reelStrip0'),
+          document.getElementById('reelStrip1'),
+          document.getElementById('reelStrip2')
+        ],
+        // Events
+        toggleAddEventBtn: document.getElementById('toggleAddEventBtn'),
+        addEventForm: document.getElementById('addEventForm'),
+        cancelAddEventBtn: document.getElementById('cancelAddEventBtn'),
+        eventNameInput: document.getElementById('eventNameInput'),
+        eventCoinsInput: document.getElementById('eventCoinsInput'),
+        iconPicker: document.getElementById('iconPicker'),
+        eventList: document.getElementById('eventList'),
+        // Paytable & Stats
+        paytableBody: document.getElementById('paytableBody'),
+        statSpins: document.getElementById('statSpins'),
+        statLossRate: document.getElementById('statLossRate'),
+        statWinRate: document.getElementById('statWinRate'),
+        statBreakEvenRate: document.getElementById('statBreakEvenRate'),
+        resetStatsBtn: document.getElementById('resetStatsBtn'),
+        simulateBtn: document.getElementById('simulateBtn'),
+        simResultText: document.getElementById('simResultText'),
+        // History
+        historyList: document.getElementById('historyList'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        // Modal & Toast
+        toastContainer: document.getElementById('toastContainer'),
+        jackpotModal: document.getElementById('jackpotModal'),
+        jackpotModalAmount: document.getElementById('jackpotModalAmount'),
+        closeJackpotModalBtn: document.getElementById('closeJackpotModalBtn'),
+        // Game switcher & Roulette
+        gameSlot: document.getElementById('game-slot'),
+        gameRoulette: document.getElementById('game-roulette'),
+        navGameSlot: document.getElementById('navGameSlot'),
+        navGameRoulette: document.getElementById('navGameRoulette'),
+        rouletteCabinet: document.getElementById('rouletteCabinet'),
+        rrRoundBadge: document.getElementById('rrRoundBadge'),
+        rrPactBanner: document.getElementById('rrPactBanner'),
+        rrPactTitle: document.getElementById('rrPactTitle'),
+        rrPactDesc: document.getElementById('rrPactDesc'),
+        rrPactBoostBadge: document.getElementById('rrPactBoostBadge'),
+        rrPotDisplay: document.getElementById('rrPotDisplay'),
+        rrNextGainHint: document.getElementById('rrNextGainHint'),
+        rrCylinderSvg: document.getElementById('rrCylinderSvg'),
+        rrChambersGroup: document.getElementById('rrChambersGroup'),
+        rrSurvivalText: document.getElementById('rrSurvivalText'),
+        rrLadderList: document.getElementById('rrLadderList'),
+        rrResultBanner: document.getElementById('rrResultBanner'),
+        rrResultMain: document.getElementById('rrResultMain'),
+        rrResultSub: document.getElementById('rrResultSub'),
+        rrBalanceInline: document.getElementById('rrBalanceInline'),
+        rrStakeButtons: document.getElementById('rrStakeButtons'),
+        rrStartBtn: document.getElementById('rrStartBtn'),
+        rrFireBtn: document.getElementById('rrFireBtn'),
+        rrCashoutBtn: document.getElementById('rrCashoutBtn'),
+        rrAutoBtn: document.getElementById('rrAutoBtn'),
+        rrAutoLabel: document.getElementById('rrAutoLabel'),
+        rrAutoSub: document.getElementById('rrAutoSub'),
+        rrAutoTargetBtn: document.getElementById('rrAutoTargetBtn'),
+        rrAutoTargetLabel: document.getElementById('rrAutoTargetLabel'),
+        rrTurboBtn: document.getElementById('rrTurboBtn'),
+        rrTurboSub: document.getElementById('rrTurboSub'),
+        rrStatRounds: document.getElementById('rrStatRounds'),
+        rrStatCashouts: document.getElementById('rrStatCashouts'),
+        rrStatBangs: document.getElementById('rrStatBangs'),
+        rrStatBest: document.getElementById('rrStatBest'),
+        // Dice game
+        gameDice: document.getElementById('game-dice'),
+        navGameDice: document.getElementById('navGameDice'),
+        diceModeSoloBtn: document.getElementById('diceModeSoloBtn'),
+        diceModeVsBtn: document.getElementById('diceModeVsBtn'),
+        dicePlayerLabel: document.getElementById('dicePlayerLabel'),
+        dicePlayerCombo: document.getElementById('dicePlayerCombo'),
+        dicePlayerGrid: document.getElementById('dicePlayerGrid'),
+        diceCupLid: document.getElementById('diceCupLid'),
+        diceCupBadge: document.getElementById('diceCupBadge'),
+        diceCupStop1: document.getElementById('cupStop1'),
+        diceCupStop2: document.getElementById('cupStop2'),
+        diceCupStop3: document.getElementById('cupStop3'),
+        diceCupStop4: document.getElementById('cupStop4'),
+        diceCupRimBottom: document.getElementById('cupRimBottom'),
+        diceToggleCupBtn: document.getElementById('diceToggleCupBtn'),
+        diceToggleCupIcon: document.getElementById('diceToggleCupIcon'),
+        diceToggleCupText: document.getElementById('diceToggleCupText'),
+        diceSkinBtn: document.getElementById('diceSkinBtn'),
+        diceSkinText: document.getElementById('diceSkinText'),
+        diceBotSection: document.getElementById('diceBotSection'),
+        diceBotCovered: document.getElementById('diceBotCovered'),
+        diceBotCombo: document.getElementById('diceBotCombo'),
+        diceBotGrid: document.getElementById('diceBotGrid'),
+        diceResultBanner: document.getElementById('diceResultBanner'),
+        diceResultMain: document.getElementById('diceResultMain'),
+        diceResultSub: document.getElementById('diceResultSub'),
+        diceBalanceInline: document.getElementById('diceBalanceInline'),
+        diceStakeButtons: document.getElementById('diceStakeButtons'),
+        diceRollBtn: document.getElementById('diceRollBtn'),
+        diceAutoBtn: document.getElementById('diceAutoBtn'),
+        diceAutoLabel: document.getElementById('diceAutoLabel'),
+        diceAutoSub: document.getElementById('diceAutoSub'),
+        diceTurboBtn: document.getElementById('diceTurboBtn'),
+        diceTurboSub: document.getElementById('diceTurboSub'),
+        diceSoloRules: document.getElementById('diceSoloRules'),
+        diceVsRules: document.getElementById('diceVsRules'),
+        dicePaytableGrid: document.getElementById('dicePaytableGrid'),
+        diceStatRolls: document.getElementById('diceStatRolls'),
+        diceStatWinRate: document.getElementById('diceStatWinRate'),
+        diceStatBeRate: document.getElementById('diceStatBeRate'),
+        diceStatVs: document.getElementById('diceStatVs'),
+        // Seven Lanterns
+        gameLantern: document.getElementById('game-lantern'),
+        navGameLantern: document.getElementById('navGameLantern'),
+        lanternModeBasicBtn: document.getElementById('lanternModeBasicBtn'),
+        lanternModeAdvBtn: document.getElementById('lanternModeAdvBtn'),
+        lanternLitCount: document.getElementById('lanternLitCount'),
+        lanternPrizeLabel: document.getElementById('lanternPrizeLabel'),
+        lanternPrizeValue: document.getElementById('lanternPrizeValue'),
+        lanternGrid: document.getElementById('lanternGrid'),
+        lanternResultMain: document.getElementById('lanternResultMain'),
+        lanternResultSub: document.getElementById('lanternResultSub'),
+        lanternAutoBtn: document.getElementById('lanternAutoBtn'),
+        lanternAutoLabel: document.getElementById('lanternAutoLabel'),
+        lanternAutoSub: document.getElementById('lanternAutoSub'),
+        lanternFastBtn: document.getElementById('lanternFastBtn'),
+        lanternFastSub: document.getElementById('lanternFastSub'),
+        lanternLightBtn: document.getElementById('lanternLightBtn'),
+        lanternRuleTitle: document.getElementById('lanternRuleTitle'),
+        lanternRuleDesc: document.getElementById('lanternRuleDesc'),
+        lanternBalanceInline: document.getElementById('lanternBalanceInline'),
+        lanternStatClicks: document.getElementById('lanternStatClicks'),
+        lanternStatBasicWins: document.getElementById('lanternStatBasicWins'),
+        lanternStatAdvWins: document.getElementById('lanternStatAdvWins'),
+        lanternStatPeak: document.getElementById('lanternStatPeak'),
+        lanternWinModal: document.getElementById('lanternWinModal'),
+        lanternWinTag: document.getElementById('lanternWinTag'),
+        lanternWinTitle: document.getElementById('lanternWinTitle'),
+        lanternWinDesc: document.getElementById('lanternWinDesc'),
+        lanternWinAmount: document.getElementById('lanternWinAmount'),
+        closeLanternWinModalBtn: document.getElementById('closeLanternWinModalBtn')
+      };
+
+      function fmt(n) {
+        return Math.floor(n).toLocaleString('zh-CN');
+      }
+
+      function getCellHeight() {
+        return window.innerWidth <= 480 ? 68 : 80;
+      }
+
+      function createSymbolHTML(symbolId) {
+        const s = SYMBOL_MAP[symbolId] || SYMBOLS[0];
+        if (s.type === '777') {
+          return `<div class="reel-cell"><span class="sym-777">777</span><span class="sym-tag">JACKPOT</span></div>`;
+        }
+        if (s.type === 'bar') {
+          return `<div class="reel-cell"><span class="sym-bar">BAR</span><span class="sym-tag">CLASSIC</span></div>`;
+        }
+        return `<div class="reel-cell"><span class="sym-emoji">${s.label}</span><span class="sym-tag">${s.name}</span></div>`;
+      }
+
+      function renderStaticReels(centerSymbols) {
+        const ids = SYMBOLS.map(s => s.id);
+        centerSymbols.forEach((symId, idx) => {
+          const strip = el.reelStrips[idx];
+          const topSym = ids[(ids.indexOf(symId) + ids.length - 1) % ids.length];
+          const botSym = ids[(ids.indexOf(symId) + 1) % ids.length];
+          strip.style.transition = 'none';
+          strip.style.transform = 'translateY(0px)';
+          strip.innerHTML = createSymbolHTML(topSym) + createSymbolHTML(symId) + createSymbolHTML(botSym);
+        });
+      }
+
+      function showToast(message, tone = 'amber') {
+        const colors = {
+          amber: 'bg-amber-500/95 text-slate-950 border-amber-300',
+          emerald: 'bg-emerald-500/95 text-slate-950 border-emerald-300',
+          rose: 'bg-rose-600/95 text-white border-rose-400'
+        };
+        const toast = document.createElement('div');
+        toast.className = `px-3.5 py-2 rounded-xl border text-xs font-extrabold shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${colors[tone] || colors.amber}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2400);
+      }
+
+      // ==========================================
+      // 6. UI RENDERING FUNCTIONS
+      // ==========================================
+      function renderHeaderAndTelemetry() {
+        el.headerCoins.textContent = fmt(state.coins);
+        el.balanceDisplay.textContent = fmt(state.coins);
+        if (el.rrBalanceInline) el.rrBalanceInline.textContent = fmt(state.coins);
+        if (el.diceBalanceInline) el.diceBalanceInline.textContent = fmt(state.coins);
+        if (el.lanternBalanceInline) el.lanternBalanceInline.textContent = fmt(state.coins);
+        el.betDisplay.textContent = fmt(state.bet);
+        el.lastWinDisplay.textContent = fmt(state.lastWin);
+        el.jackpotDisplay.textContent = fmt(state.jackpotPool);
+
+        el.soundIcon.textContent = state.soundOn ? '🔊' : '🔇';
+        el.soundLabel.textContent = state.soundOn ? '音效开' : '已静音';
+
+        el.turboSub.textContent = state.turbo ? '已开启' : '标准';
+        el.turboBtn.classList.toggle('border-amber-400', state.turbo);
+        el.turboBtn.classList.toggle('bg-amber-500/20', state.turbo);
+        el.turboBtn.classList.toggle('text-amber-200', state.turbo);
+
+        el.autoSpinLabel.textContent = state.autoSpin ? '停止' : '自动';
+        el.autoSpinSub.textContent = state.autoSpin ? '运行中' : '关闭';
+        el.autoSpinBtn.classList.toggle('border-emerald-400', state.autoSpin);
+        el.autoSpinBtn.classList.toggle('bg-emerald-500/20', state.autoSpin);
+        el.autoSpinBtn.classList.toggle('text-emerald-200', state.autoSpin);
+
+        el.spinBtn.disabled = state.spinning;
+      }
+
+      function renderBetButtons() {
+        el.betButtons.innerHTML = BET_OPTIONS.map(amount => {
+          const active = state.bet === amount;
+          return `
+            <button type="button" data-bet="${amount}"
+              class="bet-chip py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+                active
+                  ? 'bg-amber-500/25 border-amber-400 text-amber-200 shadow-inner'
+                  : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:border-amber-500/50 hover:text-amber-100'
+              }">
+              ${amount}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderPaytable() {
+        const badgeStyle = {
+          jackpot: 'bg-amber-500/25 text-amber-200 border-amber-400/50',
+          mega: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+          big: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
+          mid: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+          even: 'bg-teal-500/15 text-teal-200 border-teal-400/30',
+          partial: 'bg-amber-500/10 text-amber-300 border-amber-500/25',
+          loss: 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+        };
+
+        el.paytableBody.innerHTML = OUTCOME_TIERS.map(t => {
+          const multText = t.isJackpot ? `${t.multiplier}× + 奖池` : `${t.multiplier}×`;
+          return `
+            <tr class="hover:bg-slate-900/50">
+              <td class="py-2 px-3">
+                <div class="font-bold text-slate-100">${t.combo}</div>
+                <div class="text-[10px] text-slate-400">${t.label}</div>
+              </td>
+              <td class="py-2 px-2 text-right">
+                <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${badgeStyle[t.tier]}">${multText}</span>
+              </td>
+              <td class="py-2 px-3 text-right font-mono text-slate-300 font-semibold">${t.prob.toFixed(2)}%</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderStats() {
+        const { spins, losses, wins, breakEvenOrMore } = state.stats;
+        el.statSpins.textContent = fmt(spins);
+        const lossRate = spins > 0 ? (losses / spins) * 100 : 0;
+        const winRate = spins > 0 ? (wins / spins) * 100 : 0;
+        const beInWinRate = wins > 0 ? (breakEvenOrMore / wins) * 100 : 0;
+
+        el.statLossRate.textContent = `${lossRate.toFixed(1)}%`;
+        el.statWinRate.textContent = `${winRate.toFixed(1)}%`;
+        el.statBreakEvenRate.textContent = `${beInWinRate.toFixed(1)}%`;
+      }
+
+      function renderIconPicker() {
+        el.iconPicker.innerHTML = EVENT_ICONS.map(ic => `
+          <button type="button" data-icon="${ic}" class="icon-choice w-7 h-7 rounded-lg text-sm flex items-center justify-center border transition ${
+            state.selectedIcon === ic
+              ? 'bg-amber-500/30 border-amber-400'
+              : 'bg-slate-900 border-slate-700 hover:border-slate-500'
+          }">${ic}</button>
+        `).join('');
+      }
+
+      function renderEvents() {
+        if (!state.events.length) {
+          el.eventList.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">暂无事件，点击上方「+ 新增事件」创建你的专属奖励</div>`;
+          return;
+        }
+        el.eventList.innerHTML = state.events.map(evt => `
+          <div class="group flex items-center justify-between gap-2.5 bg-slate-950/75 hover:bg-slate-900/90 border border-slate-800 hover:border-amber-500/35 rounded-xl p-2.5 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-lg shrink-0">
+                ${evt.icon || '🎯'}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-bold text-slate-100 truncate">${escapeHtml(evt.name)}</div>
+                <div class="text-[11px] text-amber-400 font-semibold flex items-center gap-2">
+                  <span>+${fmt(evt.coins)} 金币</span>
+                  ${evt.claimedCount > 0 ? `<span class="text-slate-500 font-normal">已领 ${evt.claimedCount} 次</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-claim-id="${evt.id}" class="claim-event-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500 text-emerald-300 hover:text-slate-950 border border-emerald-500/40 text-xs font-extrabold transition">
+                领取
+              </button>
+              <button type="button" data-delete-id="${evt.id}" class="delete-event-btn p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="删除事件" aria-label="删除事件">
+                ✕
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyList.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">还没有记录，开始旋转或领取一个事件奖励吧！</div>`;
+          return;
+        }
+        el.historyList.innerHTML = state.history.map(item => {
+          const isPositive = item.delta > 0;
+          const isZero = item.delta === 0;
+          const deltaColor = isPositive ? 'text-emerald-400' : isZero ? 'text-amber-300' : 'text-rose-400';
+          const deltaText = isPositive ? `+${fmt(item.delta)}` : isZero ? '±0' : `${fmt(item.delta)}`;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-200 truncate">${escapeHtml(item.title)}</div>
+                <div class="text-[10px] text-slate-500">${item.time} · ${escapeHtml(item.detail)}</div>
+              </div>
+              <div class="font-extrabold font-mono shrink-0 ${deltaColor}">${deltaText} 🪙</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function pushHistory(title, detail, delta) {
+        const now = new Date();
+        const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        state.history.unshift({ title, detail, delta, time });
+        if (state.history.length > 50) state.history.pop();
+      }
+
+      // ==========================================
+      // 7. SPIN ANIMATION & GAME LOOP
+      // ==========================================
+      let autoSpinTimer = null;
+
+      function animateReel(reelIndex, targetSymbolId, extraSpins, durationMs) {
+        return new Promise(resolve => {
+          const strip = el.reelStrips[reelIndex];
+          const ids = SYMBOLS.map(s => s.id);
+          const cellH = getCellHeight();
+
+          // Build strip: current 3 visible cells at top -> filler random symbols -> final [top, target, bottom]
+          const startCenter = state.currentReels[reelIndex];
+          const startTop = ids[(ids.indexOf(startCenter) + ids.length - 1) % ids.length];
+          const startBot = ids[(ids.indexOf(startCenter) + 1) % ids.length];
+
+          const endTop = ids[(ids.indexOf(targetSymbolId) + ids.length - 1) % ids.length];
+          const endBot = ids[(ids.indexOf(targetSymbolId) + 1) % ids.length];
+
+          const sequence = [startTop, startCenter, startBot];
+          for (let i = 0; i < extraSpins; i++) {
+            sequence.push(ids[Math.floor(Math.random() * ids.length)]);
+          }
+          sequence.push(endTop, targetSymbolId, endBot);
+
+          strip.style.transition = 'none';
+          strip.style.transform = 'translateY(0px)';
+          strip.innerHTML = sequence.map(createSymbolHTML).join('');
+
+          // Force reflow
+          strip.getBoundingClientRect();
+
+          const targetOffset = (sequence.length - 3) * cellH;
+          strip.style.transition = `transform ${durationMs}ms cubic-bezier(0.14, 0.85, 0.24, 1.02)`;
+          strip.style.transform = `translateY(-${targetOffset}px)`;
+
+          setTimeout(() => {
+            // Snap cleanly to just the 3 final cells
+            strip.style.transition = 'none';
+            strip.style.transform = 'translateY(0px)';
+            strip.innerHTML = createSymbolHTML(endTop) + createSymbolHTML(targetSymbolId) + createSymbolHTML(endBot);
+            SFX.reelStop(reelIndex);
+            resolve();
+          }, durationMs + 25);
+        });
+      }
+
+      async function spin() {
+        if (state.spinning) return;
+
+        if (state.coins < state.bet) {
+          state.autoSpin = false;
+          renderHeaderAndTelemetry();
+          el.resultMain.textContent = '金币不足，无法下注';
+          el.resultMain.className = 'text-sm sm:text-base font-bold text-rose-400';
+          el.resultSub.textContent = '可调低下注额，或在右侧「事件奖励」领取金币继续游玩';
+          showToast('金币不足！可点击右侧事件奖励领取金币', 'rose');
+          return;
+        }
+
+        // Deduct bet & contribute 5% to progressive jackpot
+        state.spinning = true;
+        state.coins -= state.bet;
+        state.lastWin = 0;
+        const jackpotContrib = Math.max(1, Math.round(state.bet * 0.02));
+        state.jackpotPool += jackpotContrib;
+
+        el.paylineBar.classList.remove('win-active');
+        el.resultMain.textContent = '转轮飞速运转中…';
+        el.resultMain.className = 'text-sm sm:text-base font-bold text-amber-200';
+        el.resultSub.textContent = `本次投入 ${fmt(state.bet)} 金币 · 奖池 +${jackpotContrib}`;
+        renderHeaderAndTelemetry();
+
+        // Pull lever visual & sound
+        SFX.lever();
+        if (el.leverBtn) {
+          el.leverBtn.classList.add('pulled');
+          setTimeout(() => el.leverBtn.classList.remove('pulled'), 320);
+        }
+
+        // Draw exact probability outcome
+        const outcome = drawOutcome();
+        const targetReels = buildReelsForOutcome(outcome);
+
+        // Add suspense on Reel 3 if Reel 1 & 2 match a high-value symbol
+        const highSuspense = targetReels[0] === targetReels[1] && ['SEVEN', 'DIAMOND', 'CROWN'].includes(targetReels[0]);
+        const baseDur = state.turbo ? 420 : 950;
+        const stepDur = state.turbo ? 160 : 380;
+
+        await Promise.all([
+          animateReel(0, targetReels[0], state.turbo ? 8 : 14, baseDur),
+          animateReel(1, targetReels[1], state.turbo ? 11 : 20, baseDur + stepDur),
+          animateReel(2, targetReels[2], state.turbo ? 14 : (highSuspense ? 34 : 26), baseDur + stepDur * 2 + (highSuspense && !state.turbo ? 450 : 0))
+        ]);
+
+        state.currentReels = targetReels;
+
+        // Calculate payout
+        let payout = 0;
+        let wonJackpotPool = 0;
+        if (outcome.isJackpot) {
+          wonJackpotPool = state.jackpotPool;
+          payout = state.bet * outcome.multiplier + wonJackpotPool;
+          state.jackpotPool = 50000; // Reset seed pool
+          state.stats.jackpots += 1;
+        } else if (outcome.multiplier > 0) {
+          payout = Math.round(state.bet * outcome.multiplier);
+        }
+
+        state.coins += payout;
+        state.lastWin = payout;
+
+        // Update stats
+        state.stats.spins += 1;
+        if (payout === 0) {
+          state.stats.losses += 1;
+        } else {
+          state.stats.wins += 1;
+          if (payout >= state.bet) {
+            state.stats.breakEvenOrMore += 1;
+          }
+          if (payout > state.stats.maxWin) {
+            state.stats.maxWin = payout;
+          }
+        }
+
+        const netDelta = payout - state.bet;
+        const symIcons = targetReels.map(id => SYMBOL_MAP[id].label).join(' ');
+
+        // Result feedback
+        el.resultBanner.classList.remove('win-pop');
+        void el.resultBanner.offsetWidth;
+        el.resultBanner.classList.add('win-pop');
+
+        if (outcome.isJackpot) {
+          el.paylineBar.classList.add('win-active');
+          el.resultMain.textContent = `🏆 777 终极大奖！赢得 ${fmt(payout)} 金币！`;
+          el.resultMain.className = 'text-sm sm:text-base font-black text-amber-300';
+          el.resultSub.textContent = `500× 倍率 + 累计奖池 ${fmt(wonJackpotPool)} 金币`;
+          SFX.jackpot();
+          fireConfetti(true);
+          el.jackpotModalAmount.textContent = `+${fmt(payout)} 金币`;
+          el.jackpotModal.classList.remove('hidden');
+          state.autoSpin = false;
+          pushHistory('🏆 777 终极大奖', `${symIcons} · 下注 ${state.bet}`, netDelta);
+        } else if (payout >= state.bet * 10) {
+          el.paylineBar.classList.add('win-active');
+          el.resultMain.textContent = `🎉 ${outcome.label}！赢得 ${fmt(payout)} 金币 (${outcome.multiplier}×)`;
+          el.resultMain.className = 'text-sm sm:text-base font-black text-amber-300';
+          el.resultSub.textContent = `净赚 +${fmt(netDelta)} 金币`;
+          SFX.bigWin();
+          fireConfetti(false);
+          pushHistory(`✨ ${outcome.label}`, `${symIcons} · ${outcome.multiplier}×`, netDelta);
+        } else if (payout >= state.bet) {
+          el.paylineBar.classList.add('win-active');
+          el.resultMain.textContent = `🎊 ${outcome.label}！返还 ${fmt(payout)} 金币 (${outcome.multiplier}×)`;
+          el.resultMain.className = 'text-sm sm:text-base font-bold text-emerald-300';
+          el.resultSub.textContent = netDelta === 0 ? '精准回本，再接再厉！' : `净赚 +${fmt(netDelta)} 金币`;
+          SFX.win();
+          pushHistory(`🎰 ${outcome.label}`, `${symIcons} · ${outcome.multiplier}×`, netDelta);
+        } else if (payout > 0) {
+          el.paylineBar.classList.add('win-active');
+          el.resultMain.textContent = `🍒 ${outcome.label} · 返还 ${fmt(payout)} 金币 (0.5×)`;
+          el.resultMain.className = 'text-sm sm:text-base font-bold text-amber-300';
+          el.resultSub.textContent = `小幅回血，净变动 ${fmt(netDelta)} 金币`;
+          SFX.partialWin();
+          pushHistory(`🍒 ${outcome.label}`, `${symIcons} · 0.5× 返还`, netDelta);
+        } else {
+          el.resultMain.textContent = '未中奖，下次好运！';
+          el.resultMain.className = 'text-sm sm:text-base font-bold text-slate-300';
+          el.resultSub.textContent = `本轮组合：${symIcons} · 亏损 ${fmt(state.bet)} 金币`;
+          SFX.loss();
+          pushHistory('未中奖', `${symIcons} · 下注 ${state.bet}`, netDelta);
+        }
+
+        state.spinning = false;
+        saveState();
+        renderHeaderAndTelemetry();
+        renderStats();
+        renderHistory();
+
+        if (state.autoSpin) {
+          if (state.coins >= state.bet) {
+            clearTimeout(autoSpinTimer);
+            autoSpinTimer = setTimeout(() => {
+              if (state.autoSpin && !state.spinning) spin();
+            }, state.turbo ? 320 : 800);
+          } else {
+            state.autoSpin = false;
+            renderHeaderAndTelemetry();
+            showToast('金币不足，自动旋转已停止', 'rose');
+          }
+        }
+      }
+
+      function fireConfetti(isGrand) {
+        if (typeof window.confetti !== 'function') return;
+        const count = isGrand ? 160 : 70;
+        window.confetti({
+          particleCount: count,
+          spread: isGrand ? 110 : 75,
+          origin: { y: 0.55 },
+          colors: ['#fde047', '#f59e0b', '#ef4444', '#34d399', '#ffffff']
+        });
+        if (isGrand) {
+          setTimeout(() => {
+            window.confetti({ particleCount: 100, angle: 60, spread: 70, origin: { x: 0, y: 0.6 } });
+            window.confetti({ particleCount: 100, angle: 120, spread: 70, origin: { x: 1, y: 0.6 } });
+          }, 300);
+        }
+      }
+
+      // ==========================================
+      // 8. EVENT HANDLERS
+      // ==========================================
+      el.spinBtn.addEventListener('click', spin);
+      if (el.leverBtn) el.leverBtn.addEventListener('click', spin);
+
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          if (state.activeGame === 'slot') {
+            spin();
+          } else if (state.activeGame === 'roulette') {
+            if (!state.roulette.active) {
+              startRouletteRound();
+            } else {
+              fireRouletteShot();
+            }
+          } else if (state.activeGame === 'dice') {
+            if (state.dice.pendingReveal && !state.dice.cupOpen) {
+              openDiceCup();
+            } else {
+              rollDiceGame();
+            }
+          } else if (state.activeGame === 'lantern') {
+            triggerLanternDraw();
+          }
+        }
+      });
+
+      el.betButtons.addEventListener('click', e => {
+        const btn = e.target.closest('[data-bet]');
+        if (!btn || state.spinning) return;
+        state.bet = Number(btn.dataset.bet);
+        saveState();
+        renderBetButtons();
+        renderHeaderAndTelemetry();
+      });
+
+      el.maxBetBtn.addEventListener('click', () => {
+        if (state.spinning) return;
+        state.bet = BET_OPTIONS[BET_OPTIONS.length - 1];
+        saveState();
+        renderBetButtons();
+        renderHeaderAndTelemetry();
+        showToast(`已切换为最大下注 ${state.bet} 金币`, 'amber');
+      });
+
+      el.turboBtn.addEventListener('click', () => {
+        state.turbo = !state.turbo;
+        saveState();
+        renderHeaderAndTelemetry();
+      });
+
+      el.autoSpinBtn.addEventListener('click', () => {
+        state.autoSpin = !state.autoSpin;
+        clearTimeout(autoSpinTimer);
+        renderHeaderAndTelemetry();
+        if (state.autoSpin && !state.spinning) {
+          spin();
+        }
+      });
+
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        renderHeaderAndTelemetry();
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            const active = b.dataset.tab === target;
+            b.className = `tab-btn py-2 px-2 rounded-xl text-xs sm:text-sm font-bold transition border ${
+              active
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/35'
+                : 'text-slate-400 hover:text-slate-200 border-transparent'
+            }`;
+          });
+          document.querySelectorAll('.tab-panel').forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+          });
+        });
+      });
+
+      // Custom Event Rewards
+      el.toggleAddEventBtn.addEventListener('click', () => {
+        el.addEventForm.classList.toggle('hidden');
+        if (!el.addEventForm.classList.contains('hidden')) {
+          el.eventNameInput.focus();
+        }
+      });
+
+      el.cancelAddEventBtn.addEventListener('click', () => {
+        el.addEventForm.classList.add('hidden');
+      });
+
+      el.iconPicker.addEventListener('click', e => {
+        const btn = e.target.closest('[data-icon]');
+        if (!btn) return;
+        state.selectedIcon = btn.dataset.icon;
+        renderIconPicker();
+      });
+
+      el.addEventForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = el.eventNameInput.value.trim();
+        const coins = Math.max(10, Math.min(50000, Math.floor(Number(el.eventCoinsInput.value) || 0)));
+        if (!name || coins <= 0) return;
+
+        state.events.unshift({
+          id: 'evt_' + Date.now(),
+          name,
+          coins,
+          icon: state.selectedIcon,
+          claimedCount: 0,
+          builtin: false
+        });
+        el.eventNameInput.value = '';
+        el.eventCoinsInput.value = '300';
+        el.addEventForm.classList.add('hidden');
+        saveState();
+        renderEvents();
+        showToast(`已添加事件「${name}」(+${fmt(coins)} 金币)`, 'emerald');
+      });
+
+      el.eventList.addEventListener('click', e => {
+        const claimBtn = e.target.closest('[data-claim-id]');
+        if (claimBtn) {
+          const evt = state.events.find(item => item.id === claimBtn.dataset.claimId);
+          if (!evt) return;
+          state.coins += evt.coins;
+          evt.claimedCount = (evt.claimedCount || 0) + 1;
+          SFX.coinClaim();
+          pushHistory(`🎁 事件奖励：${evt.name}`, '自主选择事件入账', evt.coins);
+          saveState();
+          renderHeaderAndTelemetry();
+          renderEvents();
+          renderHistory();
+          showToast(`已完成「${evt.name}」，获得 +${fmt(evt.coins)} 金币！`, 'emerald');
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (delBtn) {
+          const idx = state.events.findIndex(item => item.id === delBtn.dataset.deleteId);
+          if (idx === -1) return;
+          const removed = state.events.splice(idx, 1)[0];
+          saveState();
+          renderEvents();
+          showToast(`已移除事件「${removed.name}」`, 'amber');
+        }
+      });
+
+      // Stats reset & Monte Carlo verifier
+      el.resetStatsBtn.addEventListener('click', () => {
+        state.stats = { spins: 0, losses: 0, wins: 0, breakEvenOrMore: 0, jackpots: 0, maxWin: 0 };
+        saveState();
+        renderStats();
+        showToast('本局统计已重置', 'amber');
+      });
+
+      el.simulateBtn.addEventListener('click', () => {
+        const N = 10000;
+        let simLoss = 0;
+        let simWin = 0;
+        let simBreakEven = 0;
+        let simJackpot = 0;
+        for (let i = 0; i < N; i++) {
+          const o = drawOutcome();
+          if (o.multiplier === 0) {
+            simLoss++;
+          } else {
+            simWin++;
+            if (o.multiplier >= 1) simBreakEven++;
+            if (o.isJackpot) simJackpot++;
+          }
+        }
+        const lossPct = ((simLoss / N) * 100).toFixed(2);
+        const winPct = ((simWin / N) * 100).toFixed(2);
+        const beInWinPct = ((simBreakEven / simWin) * 100).toFixed(2);
+        el.simResultText.innerHTML = `1万次实测：亏损 <b class="text-rose-300">${lossPct}%</b> : 返还 <b class="text-amber-300">${winPct}%</b>｜盈利中回本+ <b class="text-emerald-300">${beInWinPct}%</b>｜777大奖 <b class="text-amber-200">${simJackpot}次</b>`;
+        showToast('10,000 次蒙特卡洛验算完成', 'emerald');
+      });
+
+      // Clear history
+      el.clearHistoryBtn.addEventListener('click', () => {
+        state.history = [];
+        saveState();
+        renderHistory();
+        showToast('记录已清空', 'amber');
+      });
+
+      // Close Jackpot Modal
+      el.closeJackpotModalBtn.addEventListener('click', () => {
+        el.jackpotModal.classList.add('hidden');
+      });
+
+      // ==========================================
+      // 8.5 RUSSIAN ROULETTE ENGINE & UI
+      // ==========================================
+      function switchGame(mode) {
+        if (mode === state.activeGame) return;
+        if (state.activeGame === 'slot' && state.autoSpin) {
+          state.autoSpin = false;
+          clearTimeout(autoSpinTimer);
+          renderHeaderAndTelemetry();
+        }
+        if (state.activeGame === 'roulette' && state.roulette.auto) {
+          state.roulette.auto = false;
+          clearTimeout(rrAutoTimer);
+          renderRouletteUI();
+        }
+        if (state.activeGame === 'dice' && state.dice.auto) {
+          state.dice.auto = false;
+          clearTimeout(diceAutoTimer);
+          renderDiceUI();
+        }
+        if (state.activeGame === 'lantern' && state.lantern.auto) {
+          state.lantern.auto = false;
+          clearTimeout(lanternAutoTimer);
+          renderLanternUI();
+        }
+        state.activeGame = mode;
+        el.gameSlot.classList.toggle('hidden', mode !== 'slot');
+        el.gameRoulette.classList.toggle('hidden', mode !== 'roulette');
+        el.gameDice.classList.toggle('hidden', mode !== 'dice');
+        el.gameLantern.classList.toggle('hidden', mode !== 'lantern');
+
+        el.navGameSlot.className = `game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition border text-center ${
+          mode === 'slot'
+            ? 'bg-amber-500/25 text-amber-200 border-amber-400/50 shadow-sm'
+            : 'bg-slate-900/70 text-slate-300 hover:text-white border-slate-700/70'
+        }`;
+        el.navGameRoulette.className = `game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition border text-center ${
+          mode === 'roulette'
+            ? 'bg-rose-500/25 text-rose-200 border-rose-400/55 shadow-sm'
+            : 'bg-slate-900/70 text-slate-300 hover:text-white border-slate-700/70'
+        }`;
+        el.navGameDice.className = `game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition border text-center ${
+          mode === 'dice'
+            ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/55 shadow-sm'
+            : 'bg-slate-900/70 text-slate-300 hover:text-white border-slate-700/70'
+        }`;
+        el.navGameLantern.className = `game-nav-btn w-full py-2 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition border text-center ${
+          mode === 'lantern'
+            ? 'bg-red-500/25 text-amber-200 border-amber-400/60 shadow-sm'
+            : 'bg-slate-900/70 text-slate-300 hover:text-white border-slate-700/70'
+        }`;
+      }
+
+      el.navGameSlot.addEventListener('click', () => switchGame('slot'));
+      el.navGameRoulette.addEventListener('click', () => switchGame('roulette'));
+      el.navGameDice.addEventListener('click', () => switchGame('dice'));
+      el.navGameLantern.addEventListener('click', () => switchGame('lantern'));
+
+      function renderRouletteCylinder() {
+        const rr = state.roulette;
+        const cx = 100, cy = 100, orbitR = 54, holeR = 17;
+        let svgParts = '';
+        for (let i = 0; i < 6; i++) {
+          // Chamber 0 starts at 12 o'clock (-90 deg)
+          const angleRad = ((i * 60) - 90) * (Math.PI / 180);
+          const x = cx + orbitR * Math.cos(angleRad);
+          const y = cy + orbitR * Math.sin(angleRad);
+          const st = rr.chamberStates[i];
+
+          let fill = '#090d16';
+          let stroke = '#475569';
+          let inner = '';
+
+          if (st === 'safe') {
+            fill = '#064e3b';
+            stroke = '#34d399';
+            inner = `<text x="${x}" y="${y + 4}" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="900">✓</text>`;
+          } else if (st === 'bang') {
+            fill = '#7f1d1d';
+            stroke = '#f87171';
+            inner = `<circle cx="${x}" cy="${y}" r="8" fill="#ef4444" /><circle cx="${x}" cy="${y}" r="3.5" fill="#fef08a" />`;
+          } else if (st === 'revealed_bullet') {
+            fill = '#451a03';
+            stroke = '#f59e0b';
+            inner = `<circle cx="${x}" cy="${y}" r="7.5" fill="#d97706" stroke="#fde68a" stroke-width="1.5" />`;
+          } else {
+            inner = `<circle cx="${x}" cy="${y}" r="5" fill="#1e293b" />`;
+          }
+
+          svgParts += `<g>
+            <circle cx="${x}" cy="${y}" r="${holeR}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+            ${inner}
+          </g>`;
+        }
+        el.rrChambersGroup.innerHTML = svgParts;
+        el.rrCylinderSvg.style.transform = `rotate(${rr.rotationDeg}deg)`;
+      }
+
+      function getEffectiveMult(stepIndex) {
+        const base = RR_LADDER[stepIndex].mult;
+        const pact = state.roulette.devilPact;
+        if (!pact) return base;
+        return Number((base * pact.boost).toFixed(2));
+      }
+
+      function renderRouletteLadder() {
+        const rr = state.roulette;
+        const pact = rr.devilPact;
+        el.rrLadderList.innerHTML = RR_LADDER.map((step, idx) => {
+          const effMult = getEffectiveMult(idx);
+          const targetPot = Math.round(rr.stake * effMult);
+          const prevPot = idx === 0 ? 0 : Math.round(rr.stake * getEffectiveMult(idx - 1));
+          const incCoins = idx === 0 ? targetPot : (targetPot - prevPot);
+          const passed = rr.active && rr.shotsFired >= step.shot;
+          const isNext = rr.active && rr.shotsFired + 1 === step.shot;
+          const lockedByPact = pact && step.shot < pact.minShots;
+          const isPactGoal = pact && step.shot === pact.minShots;
+          return `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-[11px] transition ${
+              passed
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                : isNext
+                  ? (pact ? 'bg-purple-500/25 border-purple-400/70 text-purple-100 shadow' : 'bg-amber-500/20 border-amber-400/60 text-amber-100 shadow')
+                  : isPactGoal
+                    ? 'bg-purple-950/50 border-purple-500/45 text-purple-200'
+                    : 'bg-slate-900/75 border-slate-800 text-slate-400'
+            }">
+              <div class="flex items-center gap-1.5 font-bold">
+                <span>${passed ? '✅' : isNext ? '🎯' : lockedByPact ? '🔒' : isPactGoal ? '😈' : '•'}</span>
+                <span>第 ${step.shot} 枪</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-black/40 ${pact ? 'text-purple-300' : 'text-amber-300'} font-mono">${effMult.toFixed(2)}×</span>
+              </div>
+              <div class="flex items-center gap-2 font-mono">
+                <span class="${lockedByPact ? 'text-purple-300/80' : (step.isFirst ? 'text-slate-400' : (passed ? 'text-emerald-300' : 'text-amber-300'))} font-bold">
+                  ${lockedByPact ? '不可撤离' : (step.isFirst ? '90%成本' : '+' + fmt(incCoins))}
+                </span>
+                <span class="text-slate-200 font-extrabold">${fmt(targetPot)}</span>
+                <span class="text-[10px] text-slate-400 w-16 text-right">${step.safeProb}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderRouletteStakeButtons() {
+        const rr = state.roulette;
+        el.rrStakeButtons.innerHTML = RR_STAKE_OPTIONS.map(amount => {
+          const active = rr.stake === amount;
+          return `
+            <button type="button" data-rr-stake="${amount}" ${rr.active ? 'disabled' : ''}
+              class="py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+                active
+                  ? 'bg-rose-500/25 border-rose-400 text-rose-100 shadow-inner'
+                  : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:border-rose-400/50'
+              } ${rr.active ? 'opacity-45 cursor-not-allowed' : ''}">
+              ${amount}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderRouletteUI() {
+        const rr = state.roulette;
+        const pact = rr.devilPact;
+        el.rrPotDisplay.textContent = fmt(rr.pot);
+        el.rrBalanceInline.textContent = fmt(state.coins);
+
+        // Devil's Pact visual aura & banner
+        el.rouletteCabinet.classList.toggle('pact-active', Boolean(pact && rr.active));
+        if (pact) {
+          el.rrPactBanner.classList.remove('hidden');
+          const remainLock = Math.max(0, pact.minShots - rr.shotsFired);
+          el.rrPactTitle.textContent = `${pact.title} · 须开满 ${pact.minShots} 枪`;
+          el.rrPactDesc.textContent = remainLock > 0
+            ? `契约生效中：还需再开 ${remainLock} 枪方可撤离 · 奖金全线 ${pact.pctText}`
+            : `契约要求已达成！可随时带走增幅 ${pact.pctText} 的高额奖金`;
+          el.rrPactBoostBadge.textContent = `×${pact.boost.toFixed(2)}`;
+        } else {
+          el.rrPactBanner.classList.add('hidden');
+        }
+
+        if (!rr.active) {
+          el.rrRoundBadge.textContent = '待装弹';
+          el.rrRoundBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700';
+          el.rrStartBtn.classList.remove('hidden');
+          el.rrStartBtn.textContent = `🔫 装弹开局 · 投入 ${fmt(rr.stake)} 金币`;
+          el.rrStartBtn.disabled = rr.busy;
+          el.rrFireBtn.classList.add('hidden');
+          el.rrCashoutBtn.classList.add('hidden');
+          el.rrSurvivalText.textContent = '6 孔装 1 弹 · 初始安全率 83.3%';
+          const shot1Pot = Math.round(rr.stake * RR_LADDER[0].mult);
+          const shot2Pot = Math.round(rr.stake * RR_LADDER[1].mult);
+          el.rrNextGainHint.textContent = `50% 概率触发恶魔契约（最高 +18%）· 常规第1枪 ${fmt(shot1Pot)} → 第2枪 ${fmt(shot2Pot)}`;
+        } else {
+          const nextShot = rr.shotsFired + 1;
+          const remaining = 6 - rr.shotsFired;
+          const nextIdx = rr.shotsFired;
+          const nextStep = RR_LADDER[nextIdx];
+          const nextMult = nextStep ? getEffectiveMult(nextIdx) : 0;
+          const nextPot = Math.round(rr.stake * nextMult);
+          const nextInc = Math.max(0, nextPot - rr.pot);
+
+          el.rrRoundBadge.textContent = pact
+            ? `😈 恶魔契约 · ${rr.shotsFired}/${pact.minShots} 枪`
+            : `对局中 · 已存活 ${rr.shotsFired}/5 枪`;
+          el.rrRoundBadge.className = pact
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-500/25 text-purple-200 border border-purple-400/55'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-200 border border-rose-400/45';
+          el.rrStartBtn.classList.add('hidden');
+          el.rrFireBtn.classList.remove('hidden');
+          el.rrCashoutBtn.classList.remove('hidden');
+
+          el.rrFireBtn.disabled = rr.busy;
+          el.rrFireBtn.textContent = `💥 扣动扳机 · 第 ${nextShot} 枪`;
+
+          const minRequired = pact ? pact.minShots : 1;
+          const canCashout = rr.shotsFired >= minRequired && !rr.busy;
+          el.rrCashoutBtn.disabled = !canCashout;
+          if (rr.shotsFired >= minRequired) {
+            el.rrCashoutBtn.textContent = `见好就收 · 领走 ${fmt(rr.pot)}`;
+          } else if (pact) {
+            el.rrCashoutBtn.textContent = `🔒 契约锁定 · 还需 ${minRequired - rr.shotsFired} 枪`;
+          } else {
+            el.rrCashoutBtn.textContent = '至少开 1 枪后可收手';
+          }
+
+          const safePct = (((remaining - 1) / remaining) * 100).toFixed(1);
+          el.rrSurvivalText.textContent = `剩余 ${remaining} 孔含 1 弹 · 本枪安全率 ${remaining - 1}/${remaining} (${safePct}%)`;
+          if (pact && nextShot < pact.minShots) {
+            el.rrNextGainHint.textContent = `恶魔契约中（${pact.pctText}）：第 ${nextShot} 枪安全奖池升至 ${fmt(nextPot)}，开满 ${pact.minShots} 枪解锁撤离`;
+          } else if (!pact && nextStep.isFirst) {
+            el.rrNextGainHint.textContent = `第 1 枪安全可拿回 90% 成本（${fmt(nextPot)} 金币），第 2 枪起大幅盈利`;
+          } else {
+            el.rrNextGainHint.textContent = `若第 ${nextShot} 枪安全：奖池再增 +${fmt(nextInc)} 金币（总计 ${fmt(nextPot)}）`;
+          }
+        }
+
+        el.rrAutoLabel.textContent = rr.auto ? '停止' : '自动';
+        el.rrAutoSub.textContent = rr.auto ? '运行中' : '关闭';
+        el.rrAutoBtn.classList.toggle('border-emerald-400', rr.auto);
+        el.rrAutoBtn.classList.toggle('bg-emerald-500/20', rr.auto);
+        el.rrAutoBtn.classList.toggle('text-emerald-200', rr.auto);
+
+        el.rrAutoTargetLabel.textContent = `第${rr.autoTarget}枪撤`;
+
+        el.rrTurboSub.textContent = rr.turbo ? '已开启' : '标准';
+        el.rrTurboBtn.classList.toggle('border-amber-400', rr.turbo);
+        el.rrTurboBtn.classList.toggle('bg-amber-500/20', rr.turbo);
+        el.rrTurboBtn.classList.toggle('text-amber-200', rr.turbo);
+        el.rrCylinderSvg.style.transitionDuration = rr.turbo ? '0.18s' : '0.65s';
+
+        el.rrStatRounds.textContent = fmt(rr.stats.rounds);
+        el.rrStatCashouts.textContent = fmt(rr.stats.cashouts);
+        el.rrStatBangs.textContent = fmt(rr.stats.bangs);
+        el.rrStatBest.textContent = fmt(rr.stats.bestPot);
+
+        renderRouletteStakeButtons();
+        renderRouletteLadder();
+        renderRouletteCylinder();
+      }
+
+      function startRouletteRound() {
+        const rr = state.roulette;
+        if (rr.active || rr.busy) return;
+        if (state.coins < rr.stake) {
+          rr.auto = false;
+          clearTimeout(rrAutoTimer);
+          renderRouletteUI();
+          el.rrResultMain.textContent = '金币不足，无法装弹开局';
+          el.rrResultMain.className = 'text-sm sm:text-base font-bold text-rose-400';
+          el.rrResultSub.textContent = '可调低投入金额，或在右侧「事件奖励」领取金币';
+          showToast('金币不足！自动模式已停止', 'rose');
+          return;
+        }
+
+        state.coins -= rr.stake;
+        rr.active = true;
+        rr.busy = true;
+        rr.shotsFired = 0;
+        rr.pot = 0;
+        rr.bulletIndex = Math.floor(Math.random() * 6);
+        rr.chamberStates = ['unknown', 'unknown', 'unknown', 'unknown', 'unknown', 'unknown'];
+        // Spin cylinder full 360deg + align chamber 0 to top
+        rr.rotationDeg = Math.ceil(rr.rotationDeg / 360) * 360 + 360;
+
+        // 50% chance to trigger Random Devil's Pact (x in {2, 3, 4, 5})
+        if (Math.random() < 0.5) {
+          const x = 2 + Math.floor(Math.random() * 4); // 2, 3, 4, or 5
+          rr.devilPact = { ...RR_DEVIL_PACTS[x] };
+          SFX.devilPact();
+          const goalMult = getEffectiveMult(x - 1);
+          const normalMult = RR_LADDER[x - 1].mult;
+          el.rrResultMain.textContent = `😈 触发${rr.devilPact.title}！须开满 ${x} 枪方可撤离！`;
+          el.rrResultMain.className = 'text-sm sm:text-base font-black text-purple-300';
+          el.rrResultSub.textContent = `奖金增幅 ${rr.devilPact.pctText}：第 ${x} 枪撤离可得 ${fmt(Math.round(rr.stake * goalMult))} 金币（常规仅 ${fmt(Math.round(rr.stake * normalMult))}）`;
+          showToast(`😈 触发恶魔契约！须开满 ${x} 枪，奖金 ${rr.devilPact.pctText}！`, 'amber');
+        } else {
+          rr.devilPact = null;
+          SFX.cylinderSpin();
+          el.rrResultMain.textContent = '弹巢飞速旋转… 已装入 1 发实弹！';
+          el.rrResultMain.className = 'text-sm sm:text-base font-bold text-amber-200';
+          el.rrResultSub.textContent = `常规对局（已投入 ${fmt(rr.stake)} 金币），点击「扣动扳机」开始第 1 枪`;
+        }
+
+        saveState();
+        renderHeaderAndTelemetry();
+        renderRouletteUI();
+
+        setTimeout(() => {
+          rr.busy = false;
+          renderRouletteUI();
+          scheduleRouletteAuto();
+        }, rr.turbo ? 140 : 550);
+      }
+
+      function fireRouletteShot() {
+        const rr = state.roulette;
+        if (!rr.active || rr.busy) return;
+        rr.busy = true;
+        renderRouletteUI();
+
+        const currentChamber = rr.shotsFired; // 0..4
+        // Rotate to bring current chamber cleanly under 12 o'clock firing pin
+        rr.rotationDeg = Math.floor(rr.rotationDeg / 360) * 360 - (currentChamber * 60);
+        renderRouletteCylinder();
+
+        setTimeout(() => {
+          if (currentChamber === rr.bulletIndex) {
+            // BANG! Pot resets to 0
+            rr.chamberStates[currentChamber] = 'bang';
+            const lostPot = rr.pot;
+            const lostStake = rr.stake;
+            rr.pot = 0;
+            rr.active = false;
+            rr.busy = false;
+            rr.stats.rounds += 1;
+            rr.stats.bangs += 1;
+
+            SFX.gunshot();
+            el.rouletteCabinet.classList.remove('bang-shake', 'muzzle-flash');
+            void el.rouletteCabinet.offsetWidth;
+            el.rouletteCabinet.classList.add('bang-shake', 'muzzle-flash');
+
+            el.rrResultMain.textContent = `💥 砰！第 ${currentChamber + 1} 枪响了！奖池清零！`;
+            el.rrResultMain.className = 'text-sm sm:text-base font-black text-rose-400';
+            el.rrResultSub.textContent = `原本积累的 ${fmt(lostPot)} 金币归零（净损 -${fmt(lostStake)} 金币）`;
+
+            const pactTag = rr.devilPact ? `😈 恶魔契约(x=${rr.devilPact.minShots})` : '俄罗斯轮盘';
+            pushHistory(`💥 ${pactTag} · 中枪清零`, `第 ${currentChamber + 1} 枪触发实弹 · 投入 ${lostStake}`, -lostStake);
+            saveState();
+            renderHeaderAndTelemetry();
+            renderRouletteUI();
+            renderHistory();
+            showToast(`第 ${currentChamber + 1} 枪响了，奖池已清零！`, 'rose');
+          } else {
+            // SAFE!
+            rr.chamberStates[currentChamber] = 'safe';
+            rr.shotsFired += 1;
+            const effMult = getEffectiveMult(rr.shotsFired - 1);
+            const prevPot = rr.pot;
+            rr.pot = Math.round(rr.stake * effMult);
+            const gained = rr.pot - prevPot;
+            const pact = rr.devilPact;
+
+            SFX.dryFire(rr.shotsFired);
+
+            if (rr.shotsFired === 5) {
+              // Perfect 5/5 Clear! Reveal the last bullet & auto-cashout
+              rr.chamberStates[rr.bulletIndex] = 'revealed_bullet';
+              const finalPot = rr.pot;
+              const netProfit = finalPot - rr.stake;
+              state.coins += finalPot;
+              rr.active = false;
+              rr.busy = false;
+              rr.stats.rounds += 1;
+              rr.stats.cashouts += 1;
+              if (finalPot > rr.stats.bestPot) rr.stats.bestPot = finalPot;
+
+              SFX.bigWin();
+              fireConfetti(true);
+              const pactNote = pact ? `恶魔契约 ${pact.pctText} 加成 · ` : '';
+              el.rrResultMain.textContent = `🏆 5 枪全活！完美通关赢得 ${fmt(finalPot)} 金币 (${effMult.toFixed(2)}×)！`;
+              el.rrResultMain.className = 'text-sm sm:text-base font-black text-amber-300';
+              el.rrResultSub.textContent = `${pactNote}最后一发实弹就在第 6 孔！净赚 +${fmt(netProfit)} 金币已自动入账`;
+
+              pushHistory(
+                pact ? `😈 恶魔契约(x=${pact.minShots}) · 5枪通关` : '🏆 俄罗斯轮盘 · 5枪完美通关',
+                `${effMult.toFixed(2)}× 终极逃生 · 投入 ${rr.stake}`,
+                netProfit
+              );
+              saveState();
+              renderHeaderAndTelemetry();
+              renderRouletteUI();
+              renderHistory();
+              showToast(`传奇逃生！赢得 ${fmt(finalPot)} 金币！`, 'emerald');
+            } else {
+              rr.busy = false;
+              if (pact && rr.shotsFired < pact.minShots) {
+                const left = pact.minShots - rr.shotsFired;
+                el.rrResultMain.textContent = `咔哒… 第 ${rr.shotsFired} 枪安全！契约仍需再开 ${left} 枪`;
+                el.rrResultMain.className = 'text-sm sm:text-base font-bold text-purple-300';
+                el.rrResultSub.textContent = `当前契约奖池 ${fmt(rr.pot)} 金币 (${effMult.toFixed(2)}×) · 开满 ${pact.minShots} 枪即可解锁高额撤离`;
+              } else if (pact && rr.shotsFired === pact.minShots) {
+                const normalAtX = Math.round(rr.stake * RR_LADDER[rr.shotsFired - 1].mult);
+                el.rrResultMain.textContent = `😈 契约达成！已解锁撤离：${fmt(rr.pot)} 金币 (${effMult.toFixed(2)}×)`;
+                el.rrResultMain.className = 'text-sm sm:text-base font-black text-emerald-300';
+                el.rrResultSub.textContent = `比常规撤离(${fmt(normalAtX)})多赚 +${fmt(rr.pot - normalAtX)} 金币！可立刻收手或继续博弈`;
+              } else if (rr.shotsFired === 1) {
+                el.rrResultMain.textContent = `咔哒… 第 1 枪空膛安全！当前可拿回 ${fmt(rr.pot)} 金币 (90% 成本)`;
+                el.rrResultMain.className = 'text-sm sm:text-base font-bold text-amber-300';
+                el.rrResultSub.textContent = `现在收手将收回 90% 成本；继续第 2 枪可跃升至 ${fmt(Math.round(rr.stake * RR_LADDER[1].mult))} 金币 (1.35×)！`;
+              } else {
+                el.rrResultMain.textContent = `咔哒… 第 ${rr.shotsFired} 枪空膛安全！奖池 +${fmt(gained)} 金币`;
+                el.rrResultMain.className = 'text-sm sm:text-base font-bold text-emerald-300';
+                el.rrResultSub.textContent = `当前积累奖池 ${fmt(rr.pot)} 金币 (${effMult.toFixed(2)}×) · 可随时见好就收，或继续博更高增幅`;
+              }
+              renderRouletteUI();
+            }
+          }
+          scheduleRouletteAuto();
+        }, rr.turbo ? 80 : 280);
+      }
+
+      function cashoutRoulette() {
+        const rr = state.roulette;
+        const minRequired = rr.devilPact ? rr.devilPact.minShots : 1;
+        if (!rr.active || rr.busy || rr.shotsFired < minRequired) return;
+
+        // Reveal where the bullet actually was
+        if (rr.bulletIndex >= 0 && rr.bulletIndex < 6) {
+          rr.chamberStates[rr.bulletIndex] = 'revealed_bullet';
+        }
+
+        const payout = rr.pot;
+        const netProfit = payout - rr.stake;
+        const survived = rr.shotsFired;
+        state.coins += payout;
+        rr.active = false;
+        rr.stats.rounds += 1;
+        rr.stats.cashouts += 1;
+        if (payout > rr.stats.bestPot) rr.stats.bestPot = payout;
+
+        SFX.win();
+        if (survived >= 3) fireConfetti(false);
+
+        const netLabel = netProfit >= 0 ? `净赚 +${fmt(netProfit)} 金币` : `收回 90% 成本（净变动 -${fmt(Math.abs(netProfit))} 金币）`;
+        el.rrResultMain.textContent = netProfit >= 0
+          ? `💰 见好就收！成功带走 ${fmt(payout)} 金币！`
+          : `🛡️ 及时止损！收回 ${fmt(payout)} 金币（90% 成本）`;
+        el.rrResultMain.className = netProfit >= 0
+          ? 'text-sm sm:text-base font-extrabold text-emerald-300'
+          : 'text-sm sm:text-base font-extrabold text-amber-300';
+        el.rrResultSub.textContent = `安全度过 ${survived} 枪（实弹藏在第 ${rr.bulletIndex + 1} 枪位置）· ${netLabel}`;
+
+        const histTitle = rr.devilPact
+          ? `😈 恶魔契约(x=${rr.devilPact.minShots}) · 存活${survived}枪撤离`
+          : `💰 俄罗斯轮盘 · 存活${survived}枪收手`;
+        pushHistory(histTitle, `带走 ${fmt(payout)} 金币 · 投入 ${rr.stake}`, netProfit);
+        saveState();
+        renderHeaderAndTelemetry();
+        renderRouletteUI();
+        renderHistory();
+        showToast(`落袋为安！+${fmt(payout)} 金币已入账`, 'emerald');
+        scheduleRouletteAuto();
+      }
+
+      let rrAutoTimer = null;
+      function scheduleRouletteAuto() {
+        const rr = state.roulette;
+        clearTimeout(rrAutoTimer);
+        if (!rr.auto || rr.busy || state.activeGame !== 'roulette') return;
+
+        const delay = rr.turbo ? 190 : 620;
+        rrAutoTimer = setTimeout(() => {
+          if (!rr.auto || rr.busy || state.activeGame !== 'roulette') return;
+          if (!rr.active) {
+            startRouletteRound();
+          } else {
+            const minRequired = rr.devilPact ? rr.devilPact.minShots : 1;
+            const goalShots = Math.max(rr.autoTarget, minRequired);
+            if (rr.shotsFired >= goalShots) {
+              cashoutRoulette();
+            } else {
+              fireRouletteShot();
+            }
+          }
+        }, delay);
+      }
+
+      el.rrAutoBtn.addEventListener('click', () => {
+        const rr = state.roulette;
+        rr.auto = !rr.auto;
+        clearTimeout(rrAutoTimer);
+        renderRouletteUI();
+        if (rr.auto) scheduleRouletteAuto();
+      });
+
+      el.rrAutoTargetBtn.addEventListener('click', () => {
+        const rr = state.roulette;
+        rr.autoTarget = rr.autoTarget >= 5 ? 2 : rr.autoTarget + 1;
+        renderRouletteUI();
+        showToast(`轮盘自动模式：达到第 ${rr.autoTarget} 枪自动撤离（遇恶魔契约则自动延至契约枪数）`, 'amber');
+      });
+
+      el.rrTurboBtn.addEventListener('click', () => {
+        state.roulette.turbo = !state.roulette.turbo;
+        renderRouletteUI();
+      });
+
+      el.rrStakeButtons.addEventListener('click', e => {
+        const btn = e.target.closest('[data-rr-stake]');
+        if (!btn || state.roulette.active) return;
+        state.roulette.stake = Number(btn.dataset.rrStake);
+        saveState();
+        renderRouletteUI();
+      });
+
+      el.rrStartBtn.addEventListener('click', startRouletteRound);
+      el.rrFireBtn.addEventListener('click', fireRouletteShot);
+      el.rrCashoutBtn.addEventListener('click', cashoutRoulette);
+
+      // ==========================================
+      // 8.8 SIX-DICE GAME ENGINE (SOLO & VS BOT)
+      // ==========================================
+      const PIP_LAYOUTS = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
+
+      function createDieHTML(face, small = false, rolling = false) {
+        const active = PIP_LAYOUTS[face] || PIP_LAYOUTS[1];
+        const isRed = face === 1 || face === 4;
+        let cells = '';
+        for (let i = 0; i < 9; i++) {
+          if (active.includes(i)) {
+            cells += `<span class="die-pip${isRed ? ' red' : ''}"></span>`;
+          } else {
+            cells += '<span></span>';
+          }
+        }
+        return `<div class="die-cube${small ? ' sm' : ''}${rolling ? ' rolling' : ''}" aria-label="${face}点">${cells}</div>`;
+      }
+
+      function shuffleArr(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function drawSoloDiceTier() {
+        const r = Math.random() * 100;
+        let acc = 0;
+        for (const t of DICE_TIERS) {
+          acc += t.prob;
+          if (r < acc) return t;
+        }
+        return DICE_TIERS[DICE_TIERS.length - 1];
+      }
+
+      function generateDiceForTier(tierKey) {
+        const faces = shuffleArr([1, 2, 3, 4, 5, 6]);
+        switch (tierKey) {
+          case 'SIX_KIND':
+            return Array(6).fill(faces[0]);
+          case 'FIVE_KIND':
+            return shuffleArr([faces[0], faces[0], faces[0], faces[0], faces[0], faces[1]]);
+          case 'FOUR_KIND':
+            return shuffleArr([faces[0], faces[0], faces[0], faces[0], faces[1], faces[2]]);
+          case 'STRAIGHT':
+            return shuffleArr([1, 2, 3, 4, 5, 6]);
+          case 'FULL_HOUSE':
+            return shuffleArr([faces[0], faces[0], faces[0], faces[1], faces[1], faces[2]]);
+          case 'THREE_PAIR':
+            return shuffleArr([faces[0], faces[0], faces[1], faces[1], faces[2], faces[2]]);
+          case 'THREE_KIND':
+            return shuffleArr([faces[0], faces[0], faces[0], faces[1], faces[2], faces[3]]);
+          case 'TWO_PAIR':
+            return shuffleArr([faces[0], faces[0], faces[1], faces[1], faces[2], faces[3]]);
+          default:
+            // Guaranteed non-winning hand: 1 pair + 4 distinct faces
+            return shuffleArr([faces[0], faces[0], faces[1], faces[2], faces[3], faces[4]]);
+        }
+      }
+
+      function evaluateSixDiceHand(dice) {
+        const counts = {};
+        let sum = 0;
+        for (const d of dice) {
+          counts[d] = (counts[d] || 0) + 1;
+          sum += d;
+        }
+        const vals = Object.values(counts).sort((a, b) => b - a);
+        const unique = vals.length;
+
+        if (vals[0] === 6) return { rank: 8, name: '六条豹子', sum };
+        if (vals[0] === 5) return { rank: 7, name: '五条同点', sum };
+        if (vals[0] === 4) return { rank: 6, name: '四条同点', sum };
+        if (unique === 6) return { rank: 5, name: '大顺子(1-6)', sum };
+        if (vals[0] === 3 && vals[1] >= 2) return { rank: 4, name: '豪华葫芦', sum };
+        if (vals[0] === 2 && vals[1] === 2 && vals[2] === 2) return { rank: 3, name: '三对成双', sum };
+        if (vals[0] === 3) return { rank: 2, name: '三条同点', sum };
+        if (vals[0] === 2 && vals[1] === 2) return { rank: 1, name: '两对', sum };
+        return { rank: 0, name: '散牌(一对)', sum };
+      }
+
+      const CUP_SKINS = [
+        { name: '经典蓝', c1: '#1d4ed8', c2: '#3b82f6', c3: '#2563eb', c4: '#1e3a8a', rim: '#60a5fa' },
+        { name: '皇家红', c1: '#991b1b', c2: '#ef4444', c3: '#dc2626', c4: '#7f1d1d', rim: '#fca5a5' },
+        { name: '尊爵金', c1: '#78350f', c2: '#f59e0b', c3: '#b45309', c4: '#451a03', rim: '#fde047' },
+        { name: '暗夜紫', c1: '#581c87', c2: '#a855f7', c3: '#7e22ce', c4: '#3b0764', rim: '#d8b4fe' }
+      ];
+
+      function applyCupSkin() {
+        const skin = CUP_SKINS[state.dice.cupSkinIndex % CUP_SKINS.length];
+        el.diceCupStop1.setAttribute('stop-color', skin.c1);
+        el.diceCupStop2.setAttribute('stop-color', skin.c2);
+        el.diceCupStop3.setAttribute('stop-color', skin.c3);
+        el.diceCupStop4.setAttribute('stop-color', skin.c4);
+        el.diceCupRimBottom.setAttribute('stroke', skin.rim);
+        el.diceSkinText.textContent = skin.name;
+      }
+
+      function renderDiceGrids(rolling = false) {
+        const isVs = state.dice.mode === 'vs';
+        el.dicePlayerGrid.innerHTML = state.dice.playerDice.map(d => createDieHTML(d, true, rolling)).join('');
+        if (isVs) {
+          el.diceBotGrid.innerHTML = state.dice.botDice.map(d => createDieHTML(d, true, rolling)).join('');
+          const showBotDice = state.dice.cupOpen && !state.dice.rolling;
+          el.diceBotCovered.classList.toggle('hidden', showBotDice);
+          el.diceBotGrid.classList.toggle('hidden', !showBotDice);
+        }
+      }
+
+      function renderDicePaytable() {
+        el.dicePaytableGrid.innerHTML = DICE_TIERS.filter(t => t.mult > 0).map(t => `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-lg px-2 py-1.5 flex items-center justify-between gap-1">
+            <div>
+              <div class="font-bold text-slate-200">${t.name}</div>
+              <div class="text-[10px] text-slate-500">${t.prob}%</div>
+            </div>
+            <span class="font-mono font-extrabold ${t.mult >= 1 ? 'text-emerald-300' : 'text-amber-300'}">${t.mult}×</span>
+          </div>
+        `).join('');
+      }
+
+      function renderDiceUI() {
+        const d = state.dice;
+        const isVs = d.mode === 'vs';
+        el.diceBalanceInline.textContent = fmt(state.coins);
+
+        el.diceModeSoloBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
+          !isVs
+            ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/45'
+            : 'text-slate-400 hover:text-slate-100 border-transparent'
+        }`;
+        el.diceModeVsBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
+          isVs
+            ? 'bg-rose-500/25 text-rose-200 border-rose-400/45'
+            : 'text-slate-400 hover:text-slate-100 border-transparent'
+        }`;
+
+        el.diceBotSection.classList.toggle('hidden', !isVs);
+        el.diceSoloRules.classList.toggle('hidden', isVs);
+        el.diceVsRules.classList.toggle('hidden', !isVs);
+        el.dicePlayerLabel.textContent = isVs ? '👤 你的骰盅（点骰盅开/盖）' : '你的骰盅（点骰盅打开看里面）';
+
+        // Cup lid animation state
+        el.diceCupLid.classList.toggle('is-open', d.cupOpen);
+        el.diceCupLid.classList.toggle('is-shaking', d.rolling);
+        el.diceCupBadge.textContent = d.rolling
+          ? '摇晃中…'
+          : (d.pendingReveal ? '✨ 点此开盅揭晓' : '点此打开');
+
+        el.diceToggleCupBtn.disabled = d.rolling;
+        el.diceToggleCupIcon.textContent = d.cupOpen ? '🔒' : '🔓';
+        el.diceToggleCupText.textContent = d.cupOpen ? '盖盅' : '开盅';
+
+        el.diceStakeButtons.innerHTML = DICE_STAKE_OPTIONS.map(amount => {
+          const active = d.stake === amount;
+          const locked = d.rolling || d.pendingReveal;
+          return `
+            <button type="button" data-dice-stake="${amount}" ${locked ? 'disabled' : ''}
+              class="py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+                active
+                  ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100 shadow-inner'
+                  : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:border-emerald-400/50'
+              } ${locked ? 'opacity-45 cursor-not-allowed' : ''}">
+              ${amount}
+            </button>
+          `;
+        }).join('');
+
+        el.diceRollBtn.disabled = d.rolling || d.pendingReveal;
+        el.diceRollBtn.textContent = d.rolling ? '…' : '摇';
+
+        el.diceAutoLabel.textContent = d.auto ? '停止自动' : '自动摇开';
+        el.diceAutoSub.textContent = d.auto ? '运行中' : '关闭';
+        el.diceAutoBtn.classList.toggle('border-emerald-400', d.auto);
+        el.diceAutoBtn.classList.toggle('bg-emerald-500/20', d.auto);
+        el.diceAutoBtn.classList.toggle('text-emerald-200', d.auto);
+
+        el.diceTurboSub.textContent = d.turbo ? '已开启' : '标准';
+        el.diceTurboBtn.classList.toggle('border-amber-400', d.turbo);
+        el.diceTurboBtn.classList.toggle('bg-amber-500/20', d.turbo);
+        el.diceTurboBtn.classList.toggle('text-amber-200', d.turbo);
+
+        // Stats
+        const st = d.stats;
+        const totalRolls = st.soloRolls + st.vsWins + st.vsLosses + st.vsDraws;
+        el.diceStatRolls.textContent = fmt(totalRolls);
+        el.diceStatWinRate.textContent = st.soloRolls > 0 ? `${((st.soloWins / st.soloRolls) * 100).toFixed(1)}%` : '0.0%';
+        el.diceStatBeRate.textContent = st.soloRolls > 0 ? `${((st.soloBreakEven / st.soloRolls) * 100).toFixed(1)}%` : '0.0%';
+        el.diceStatVs.textContent = `${st.vsWins}胜${st.vsLosses}负`;
+
+        applyCupSkin();
+        renderDiceGrids(false);
+      }
+
+      function rollDiceGame() {
+        const d = state.dice;
+        if (d.rolling) return;
+        if (d.pendingReveal) {
+          showToast('已摇好骰子，请先点击骰盅或「开盅」揭晓结果！', 'amber');
+          return;
+        }
+        if (state.coins < d.stake) {
+          d.auto = false;
+          clearTimeout(diceAutoTimer);
+          renderDiceUI();
+          el.diceResultMain.textContent = '金币不足，无法下注';
+          el.diceResultMain.className = 'text-sm sm:text-base font-bold text-rose-400';
+          el.diceResultSub.textContent = '可调低下注额，或在右侧「事件奖励」领取金币';
+          showToast('金币不足！自动摇开已停止', 'rose');
+          return;
+        }
+
+        // Deduct stake, close cup, and shake vigorously!
+        state.coins -= d.stake;
+        d.cupOpen = false;
+        d.rolling = true;
+        d.pendingReveal = false;
+
+        const isVs = d.mode === 'vs';
+        if (!isVs) {
+          const tier = drawSoloDiceTier();
+          d.pendingSoloTier = tier;
+          d.playerDice = generateDiceForTier(tier.key);
+        } else {
+          d.pendingSoloTier = null;
+          d.playerDice = Array.from({ length: 6 }, () => 1 + Math.floor(Math.random() * 6));
+          d.botDice = Array.from({ length: 6 }, () => 1 + Math.floor(Math.random() * 6));
+        }
+
+        el.dicePlayerCombo.textContent = '摇晃骰盅中…';
+        if (isVs) el.diceBotCombo.textContent = '机器摇盅中…';
+        el.diceResultMain.textContent = isVs ? '双方扣盅剧烈摇晃中…' : '骰盅剧烈摇晃中…';
+        el.diceResultMain.className = 'text-sm sm:text-base font-bold text-emerald-200';
+        el.diceResultSub.textContent = `已投入 ${fmt(d.stake)} 金币 · 摇完后点击骰盅打开查看结果`;
+
+        renderHeaderAndTelemetry();
+        renderDiceUI();
+        SFX.diceShake();
+
+        setTimeout(() => {
+          d.rolling = false;
+          d.pendingReveal = true;
+          SFX.diceLand();
+          el.dicePlayerCombo.textContent = '已扣盅 · 待揭晓';
+          if (isVs) el.diceBotCombo.textContent = '已扣盅 · 待揭晓';
+          el.diceResultMain.textContent = '🎲 骰盅已摇好！点击骰盅或「开盅」查看里面';
+          el.diceResultMain.className = 'text-sm sm:text-base font-extrabold text-amber-300';
+          el.diceResultSub.textContent = '打开骰盅的瞬间立即结算本局奖金（按空格键亦可开盅）';
+          renderDiceUI();
+          scheduleDiceAuto();
+        }, d.turbo ? 190 : 780);
+      }
+
+      function openDiceCup() {
+        const d = state.dice;
+        if (d.rolling) return;
+        d.cupOpen = true;
+
+        if (!d.pendingReveal) {
+          // Free peek / open without new bet
+          renderDiceUI();
+          return;
+        }
+
+        // Settle the pending roll right as the cup lifts!
+        d.pendingReveal = false;
+        const isVs = d.mode === 'vs';
+
+        if (!isVs) {
+          const tier = d.pendingSoloTier || drawSoloDiceTier();
+          const sum = d.playerDice.reduce((a, b) => a + b, 0);
+          const payout = Math.round(d.stake * tier.mult);
+          const netDelta = payout - d.stake;
+
+          state.coins += payout;
+          d.stats.soloRolls += 1;
+          if (payout > 0) d.stats.soloWins += 1;
+          if (payout >= d.stake) d.stats.soloBreakEven += 1;
+
+          el.dicePlayerCombo.textContent = `${tier.name} · 总点数 ${sum}`;
+          if (tier.mult >= 10) {
+            SFX.bigWin();
+            fireConfetti(tier.mult >= 25);
+            el.diceResultMain.textContent = `🎉 开盅大吉：${tier.name}！赢得 ${fmt(payout)} 金币 (${tier.mult}×)`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-black text-amber-300';
+            el.diceResultSub.textContent = `净赚 +${fmt(netDelta)} 金币 · 再点「摇」即可扣盅开始下一局`;
+          } else if (tier.mult >= 1) {
+            SFX.win();
+            el.diceResultMain.textContent = `🎲 开盅：${tier.name}！返还 ${fmt(payout)} 金币 (${tier.mult}×)`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-bold text-emerald-300';
+            el.diceResultSub.textContent = netDelta === 0 ? '精准回本！再点「摇」继续' : `净赚 +${fmt(netDelta)} 金币`;
+          } else if (tier.mult > 0) {
+            SFX.partialWin();
+            el.diceResultMain.textContent = `🎲 开盅：${tier.name} · 返还 ${fmt(payout)} 金币 (0.5×)`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-bold text-amber-300';
+            el.diceResultSub.textContent = `小幅回血，净变动 ${fmt(netDelta)} 金币`;
+          } else {
+            SFX.loss();
+            el.diceResultMain.textContent = '开盅：散牌未中奖，下次好运！';
+            el.diceResultMain.className = 'text-sm sm:text-base font-bold text-slate-300';
+            el.diceResultSub.textContent = `总点数 ${sum} · 本次亏损 ${fmt(d.stake)} 金币`;
+          }
+
+          pushHistory(`🎲 摇骰子 · ${tier.name}`, `${d.playerDice.join('-')} · 下注 ${d.stake}`, netDelta);
+        } else {
+          const pHand = evaluateSixDiceHand(d.playerDice);
+          const bHand = evaluateSixDiceHand(d.botDice);
+
+          el.dicePlayerCombo.textContent = `${pHand.name} · ${pHand.sum}点`;
+          el.diceBotCombo.textContent = `${bHand.name} · ${bHand.sum}点`;
+
+          let outcome = 'draw';
+          if (pHand.rank > bHand.rank || (pHand.rank === bHand.rank && pHand.sum > bHand.sum)) {
+            outcome = 'win';
+          } else if (pHand.rank < bHand.rank || (pHand.rank === bHand.rank && pHand.sum < bHand.sum)) {
+            outcome = 'lose';
+          }
+
+          if (outcome === 'win') {
+            const critBonus = pHand.rank >= 6 ? 0.15 : 0;
+            const totalMult = Number((1.95 + critBonus).toFixed(2));
+            const payout = Math.round(d.stake * totalMult);
+            const netDelta = payout - d.stake;
+            state.coins += payout;
+            d.stats.vsWins += 1;
+            if (critBonus > 0) {
+              SFX.bigWin();
+              fireConfetti(false);
+            } else {
+              SFX.win();
+            }
+            el.diceResultMain.textContent = `🏆 开盅获胜！${pHand.name} 击败 ${bHand.name}（+${fmt(payout)} 金币）`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-black text-emerald-300';
+            el.diceResultSub.textContent = critBonus > 0
+              ? `高牌型暴击 ${totalMult.toFixed(2)}×！净赚 +${fmt(netDelta)} 金币`
+              : `对决获胜 1.95×！净赚 +${fmt(netDelta)} 金币`;
+            pushHistory(`⚔️ 骰子对战 · 获胜`, `${pHand.name}(${pHand.sum}) 胜 ${bHand.name}(${bHand.sum})`, netDelta);
+          } else if (outcome === 'draw') {
+            state.coins += d.stake;
+            d.stats.vsDraws += 1;
+            SFX.partialWin();
+            el.diceResultMain.textContent = `🤝 开盅平局！双方均为 ${pHand.name} (${pHand.sum}点)`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-bold text-amber-300';
+            el.diceResultSub.textContent = `已全额退还本金 ${fmt(d.stake)} 金币`;
+            pushHistory(`🤝 骰子对战 · 平局`, `同为 ${pHand.name}(${pHand.sum}) · 退还本金`, 0);
+          } else {
+            d.stats.vsLosses += 1;
+            SFX.loss();
+            el.diceResultMain.textContent = `🤖 开盅惜败！机器 ${bHand.name} 压制 ${pHand.name}`;
+            el.diceResultMain.className = 'text-sm sm:text-base font-bold text-rose-400';
+            el.diceResultSub.textContent = `本次亏损 -${fmt(d.stake)} 金币，点「摇」再来一局！`;
+            pushHistory(`🤖 骰子对战 · 惜败`, `${pHand.name}(${pHand.sum}) 负 ${bHand.name}(${bHand.sum})`, -d.stake);
+          }
+        }
+
+        saveState();
+        renderHeaderAndTelemetry();
+        renderDiceUI();
+        renderHistory();
+        scheduleDiceAuto();
+      }
+
+      let diceAutoTimer = null;
+      function scheduleDiceAuto() {
+        const d = state.dice;
+        clearTimeout(diceAutoTimer);
+        if (!d.auto || d.rolling || state.activeGame !== 'dice') return;
+
+        const delay = d.pendingReveal
+          ? (d.turbo ? 140 : 420)
+          : (d.turbo ? 280 : 880);
+        diceAutoTimer = setTimeout(() => {
+          if (!d.auto || d.rolling || state.activeGame !== 'dice') return;
+          if (d.pendingReveal && !d.cupOpen) {
+            openDiceCup();
+          } else {
+            rollDiceGame();
+          }
+        }, delay);
+      }
+
+      function toggleDiceCup() {
+        const d = state.dice;
+        if (d.rolling) return;
+        if (!d.cupOpen) {
+          openDiceCup();
+        } else {
+          d.cupOpen = false;
+          renderDiceUI();
+        }
+      }
+
+      el.diceCupLid.addEventListener('click', openDiceCup);
+      el.diceToggleCupBtn.addEventListener('click', toggleDiceCup);
+      el.diceSkinBtn.addEventListener('click', () => {
+        state.dice.cupSkinIndex = (state.dice.cupSkinIndex + 1) % CUP_SKINS.length;
+        applyCupSkin();
+        showToast(`已切换骰盅皮肤：${CUP_SKINS[state.dice.cupSkinIndex].name}`, 'amber');
+      });
+
+      el.diceModeSoloBtn.addEventListener('click', () => {
+        if (state.dice.rolling || state.dice.pendingReveal) return;
+        state.dice.mode = 'solo';
+        state.dice.cupOpen = false;
+        el.dicePlayerCombo.textContent = '已盖盅 · 准备摇骰';
+        el.diceResultMain.textContent = '单人六骰组合模式 · 点「摇」摇盅后开盅';
+        el.diceResultMain.className = 'text-sm sm:text-base font-bold text-emerald-200';
+        el.diceResultSub.textContent = '亏损盈利比 1:1（50%:50%），回本及以上概率 30%';
+        renderDiceUI();
+      });
+
+      el.diceModeVsBtn.addEventListener('click', () => {
+        if (state.dice.rolling || state.dice.pendingReveal) return;
+        state.dice.mode = 'vs';
+        state.dice.cupOpen = false;
+        el.dicePlayerCombo.textContent = '已盖盅 · 准备对战';
+        el.diceBotCombo.textContent = '已盖盅 · 等待对战';
+        el.diceResultMain.textContent = '人机六骰对决 · 点「摇」同步摇盅，开盅定胜负';
+        el.diceResultMain.className = 'text-sm sm:text-base font-bold text-rose-200';
+        el.diceResultSub.textContent = '与机器庄家各摇 6 颗骰子比牌型与总点数，胜者赢 1.95×（高牌型 2.10×）！';
+        renderDiceUI();
+      });
+
+      el.diceStakeButtons.addEventListener('click', e => {
+        const btn = e.target.closest('[data-dice-stake]');
+        if (!btn || state.dice.rolling || state.dice.pendingReveal) return;
+        state.dice.stake = Number(btn.dataset.diceStake);
+        saveState();
+        renderDiceUI();
+      });
+
+      el.diceRollBtn.addEventListener('click', rollDiceGame);
+
+      el.diceAutoBtn.addEventListener('click', () => {
+        const d = state.dice;
+        d.auto = !d.auto;
+        clearTimeout(diceAutoTimer);
+        renderDiceUI();
+        if (d.auto) scheduleDiceAuto();
+      });
+
+      el.diceTurboBtn.addEventListener('click', () => {
+        state.dice.turbo = !state.dice.turbo;
+        renderDiceUI();
+      });
+
+      // ==========================================
+      // 8.9 SEVEN TRADITIONAL CHINESE LANTERNS
+      // ==========================================
+      const LANTERN_CHARS = ['福', '禄', '寿', '喜', '财', '吉', '祥'];
+      const LANTERN_CONFIG = {
+        basic: { cost: 10, prizeCoins: 1200, prizeName: '小奖', title: '🏮 基础版规则（10 金币 / 次）' },
+        advanced: { cost: 20, prizeCoins: 10000, prizeName: '大奖', title: '🔥 进阶版规则（20 金币 / 次）' }
+      };
+
+      function getActiveLamps() {
+        return state.lantern.mode === 'basic' ? state.lantern.basicLamps : state.lantern.advLamps;
+      }
+
+      function createLanternSVG(char, lit, index) {
+        const bodyFill = lit ? `url(#lanternOnGrad_${index})` : '#291a1c';
+        const bodyStroke = lit ? '#fbbf24' : '#573c40';
+        const ribStroke = lit ? 'rgba(254, 240, 138, 0.5)' : 'rgba(148, 163, 184, 0.16)';
+        const capFill = lit ? '#f59e0b' : '#475569';
+        const textFill = lit ? '#fef08a' : '#64748b';
+        const tasselColor = lit ? '#ef4444' : '#4b2d30';
+        const glowFilter = lit ? 'filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.65));' : 'opacity: 0.72;';
+
+        return `
+          <svg viewBox="0 0 80 118" class="w-14 h-20 sm:w-16 sm:h-24" style="${glowFilter}" aria-label="${char}灯笼 ${lit ? '已点亮' : '已熄灭'}">
+            <defs>
+              <radialGradient id="lanternOnGrad_${index}" cx="50%" cy="46%" r="55%">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="35%" stop-color="#f97316" />
+                <stop offset="78%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#7f1d1d" />
+              </radialGradient>
+            </defs>
+            <!-- Hanging cord -->
+            <line x1="40" y1="0" x2="40" y2="18" stroke="${capFill}" stroke-width="2.5" />
+            <!-- Top gold cap -->
+            <rect x="27" y="16" width="26" height="7" rx="3" fill="${capFill}" />
+            <!-- Main Lantern Body -->
+            <ellipse cx="40" cy="52" rx="28" ry="30" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="2" />
+            <!-- Traditional curved ribs -->
+            <ellipse cx="40" cy="52" rx="18" ry="29.5" fill="none" stroke="${ribStroke}" stroke-width="1.3" />
+            <ellipse cx="40" cy="52" rx="8" ry="29.5" fill="none" stroke="${ribStroke}" stroke-width="1.1" />
+            <!-- Center Character -->
+            <text x="40" y="59" text-anchor="middle" fill="${textFill}" font-size="20" font-weight="900" font-family="serif">${char}</text>
+            <!-- Bottom gold cap -->
+            <rect x="29" y="80" width="22" height="6" rx="2.5" fill="${capFill}" />
+            <!-- Tassel knot & silk threads -->
+            <circle cx="40" cy="90" r="3.5" fill="${capFill}" />
+            <line x1="36" y1="93" x2="34" y2="112" stroke="${tasselColor}" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="40" y1="93" x2="40" y2="115" stroke="${tasselColor}" stroke-width="2.5" stroke-linecap="round" />
+            <line x1="44" y1="93" x2="46" y2="112" stroke="${tasselColor}" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        `;
+      }
+
+      function renderLanternUI() {
+        const lt = state.lantern;
+        const isBasic = lt.mode === 'basic';
+        const cfg = LANTERN_CONFIG[lt.mode];
+        const lamps = getActiveLamps();
+        const litCount = lamps.filter(Boolean).length;
+
+        el.lanternBalanceInline.textContent = fmt(state.coins);
+        el.lanternLitCount.textContent = String(litCount);
+        el.lanternPrizeLabel.textContent = `七灯全亮奖励（${cfg.prizeName}）`;
+        el.lanternPrizeValue.textContent = `${cfg.prizeName} +${fmt(cfg.prizeCoins)} 🪙`;
+
+        el.lanternModeBasicBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
+          isBasic
+            ? 'bg-amber-500/25 text-amber-200 border-amber-400/50'
+            : 'text-slate-400 hover:text-slate-100 border-transparent'
+        }`;
+        el.lanternModeAdvBtn.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
+          !isBasic
+            ? 'bg-red-500/30 text-amber-200 border-rose-400/60'
+            : 'text-slate-400 hover:text-slate-100 border-transparent'
+        }`;
+
+        el.lanternRuleTitle.textContent = cfg.title;
+        el.lanternRuleDesc.textContent = isBasic
+          ? '每次消耗 10 金币随机抽一盏灯：熄灭则点亮；点到重复的已亮灯笼，仅熄灭重复的那一盏。七灯全亮触发庆祝动画并获「小奖」！'
+          : '每次消耗 20 金币随机抽一盏灯：熄灭则点亮；点到重复的已亮灯笼，其余点亮的灯全部熄灭！七灯全亮触发盛大庆祝并获「大奖」！';
+
+        el.lanternAutoLabel.textContent = lt.auto ? '停止' : '自动';
+        el.lanternAutoSub.textContent = lt.auto ? '运行中' : '关闭';
+        el.lanternAutoBtn.classList.toggle('border-emerald-400', lt.auto);
+        el.lanternAutoBtn.classList.toggle('bg-emerald-500/20', lt.auto);
+        el.lanternAutoBtn.classList.toggle('text-emerald-200', lt.auto);
+
+        el.lanternLightBtn.disabled = lt.busy;
+        el.lanternLightBtn.className = `col-span-6 ${isBasic ? 'lantern-btn-basic' : 'lantern-btn-adv'} py-3.5 rounded-2xl text-sm sm:text-base font-black tracking-wide`;
+        el.lanternLightBtn.textContent = lt.busy
+          ? '✨ 点灯中…'
+          : (isBasic ? '🏮 点灯 · 10币' : '🔥 进阶 · 20币');
+
+        el.lanternFastSub.textContent = lt.fast ? '已开启' : '标准';
+        el.lanternFastBtn.classList.toggle('border-amber-400', lt.fast);
+        el.lanternFastBtn.classList.toggle('bg-amber-500/20', lt.fast);
+        el.lanternFastBtn.classList.toggle('text-amber-200', lt.fast);
+
+        // Render 7 Traditional Lanterns
+        el.lanternGrid.innerHTML = lamps.map((lit, idx) => {
+          const isCursor = lt.cursorIdx === idx;
+          const isBad = lt.lastBadIdx === idx;
+          return `
+            <div class="lantern-item ${lit ? 'is-lit' : ''} ${isCursor ? 'is-cursor' : ''} ${isBad ? 'is-hit-bad' : ''}">
+              ${createLanternSVG(LANTERN_CHARS[idx], lit, idx)}
+              <span class="text-[10px] font-bold mt-0.5 ${lit ? 'text-amber-300' : 'text-slate-500'}">
+                ${lit ? '已亮' : '熄灭'}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        // Stats
+        el.lanternStatClicks.textContent = fmt(isBasic ? lt.basicClicks : lt.advClicks);
+        el.lanternStatBasicWins.textContent = fmt(lt.stats.basicWins);
+        el.lanternStatAdvWins.textContent = fmt(lt.stats.advWins);
+        el.lanternStatPeak.textContent = `${lt.stats.peakLit}/7`;
+      }
+
+      function triggerLanternDraw() {
+        const lt = state.lantern;
+        if (lt.busy) return;
+        const cfg = LANTERN_CONFIG[lt.mode];
+        if (state.coins < cfg.cost) {
+          lt.auto = false;
+          clearTimeout(lanternAutoTimer);
+          renderLanternUI();
+          el.lanternResultMain.textContent = '金币不足，无法点灯';
+          el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-rose-400';
+          el.lanternResultSub.textContent = '可在右侧「事件奖励」领取金币后继续点灯';
+          showToast('金币不足！自动点灯已停止', 'rose');
+          return;
+        }
+
+        state.coins -= cfg.cost;
+        if (lt.mode === 'basic') lt.basicClicks += 1;
+        else lt.advClicks += 1;
+
+        lt.busy = true;
+        lt.lastBadIdx = -1;
+        const targetIdx = Math.floor(Math.random() * 7);
+
+        renderHeaderAndTelemetry();
+        renderLanternUI();
+
+        const steps = lt.fast ? 3 : 8;
+        let step = 0;
+        const intervalMs = lt.fast ? 45 : 65;
+
+        const chaseTimer = setInterval(() => {
+          lt.cursorIdx = step === steps - 1 ? targetIdx : (targetIdx + step + 2) % 7;
+          SFX.lanternTick(lt.cursorIdx);
+          renderLanternUI();
+          step++;
+          if (step >= steps) {
+            clearInterval(chaseTimer);
+            setTimeout(() => resolveLanternHit(targetIdx), lt.fast ? 40 : 90);
+          }
+        }, intervalMs);
+      }
+
+      function resolveLanternHit(idx) {
+        const lt = state.lantern;
+        const isBasic = lt.mode === 'basic';
+        const cfg = LANTERN_CONFIG[lt.mode];
+        const lamps = getActiveLamps();
+        const char = LANTERN_CHARS[idx];
+        const wasLit = lamps[idx];
+
+        lt.cursorIdx = -1;
+
+        if (!wasLit) {
+          // Turn ON
+          lamps[idx] = true;
+          const litCount = lamps.filter(Boolean).length;
+          if (litCount > lt.stats.peakLit) lt.stats.peakLit = litCount;
+
+          if (litCount === 7) {
+            // ALL 7 LIT! Stop auto & celebrate!
+            lt.auto = false;
+            clearTimeout(lanternAutoTimer);
+            state.coins += cfg.prizeCoins;
+            if (isBasic) lt.stats.basicWins += 1;
+            else lt.stats.advWins += 1;
+
+            SFX.lanternWin(!isBasic);
+            fireConfetti(true);
+            if (!isBasic) {
+              setTimeout(() => fireConfetti(true), 450);
+            }
+
+            el.lanternResultMain.textContent = isBasic
+              ? `🎊 七盏灯笼全部点亮！恭喜获得小奖（+${fmt(cfg.prizeCoins)} 金币）！`
+              : `🏆 七星连珠全亮！恭喜获得终极大奖（+${fmt(cfg.prizeCoins)} 金币）！`;
+            el.lanternResultMain.className = 'text-sm sm:text-base font-black text-amber-300';
+            el.lanternResultSub.textContent = `本轮共点灯 ${isBasic ? lt.basicClicks : lt.advClicks} 次 · 奖励已自动入账`;
+
+            el.lanternWinTag.textContent = isBasic ? '基础版七灯全亮 · 花灯满堂' : '进阶版七星连珠 · 旷世奇迹';
+            el.lanternWinTitle.textContent = isBasic ? '🎊 恭喜获得小奖！' : '🏆 恭喜获得大奖！';
+            el.lanternWinDesc.textContent = isBasic
+              ? `你成功点亮了全部七盏中国传统灯笼，获得基础版「小奖」！`
+              : `你在高难度进阶版中成功点亮全部七盏灯笼，赢得「终极大奖」！`;
+            el.lanternWinAmount.textContent = `+${fmt(cfg.prizeCoins)} 金币`;
+            el.lanternWinModal.classList.remove('hidden');
+
+            pushHistory(
+              isBasic ? '🏮 七星点灯(基础) · 获得小奖' : '🔥 七星点灯(进阶) · 获得大奖',
+              `七灯全亮 · 本轮点灯 ${isBasic ? lt.basicClicks : lt.advClicks} 次`,
+              cfg.prizeCoins
+            );
+          } else {
+            SFX.lanternLit(litCount);
+            el.lanternResultMain.textContent = `🏮 「${char}」字灯笼点亮！当前已亮 ${litCount} / 7 盏`;
+            el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-emerald-300';
+            el.lanternResultSub.textContent = `再点亮 ${7 - litCount} 盏即可获得${cfg.prizeName}（+${fmt(cfg.prizeCoins)} 金币）`;
+          }
+        } else {
+          // Duplicate hit!
+          lt.lastBadIdx = idx;
+          if (isBasic) {
+            // Basic: only that duplicate lantern turns OFF
+            lamps[idx] = false;
+            const litCount = lamps.filter(Boolean).length;
+            SFX.lanternOut(false);
+            el.lanternResultMain.textContent = `💨 点到重复的「${char}」字灯笼，该灯已熄灭！`;
+            el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-rose-300';
+            el.lanternResultSub.textContent = `其余灯笼保持不变，当前剩余 ${litCount} / 7 盏点亮`;
+          } else {
+            // Advanced: all OTHER lit lanterns turn OFF (only the hit lantern stays lit)
+            let extinguishedOthers = 0;
+            for (let i = 0; i < 7; i++) {
+              if (i !== idx && lamps[i]) {
+                lamps[i] = false;
+                extinguishedOthers++;
+              }
+            }
+            lamps[idx] = true;
+            SFX.lanternOut(true);
+            el.lanternResultMain.textContent = `🌪️ 进阶惩罚！点到重复的「${char}」字灯，其余 ${extinguishedOthers} 盏已亮灯笼全部熄灭！`;
+            el.lanternResultMain.className = 'text-sm sm:text-base font-black text-rose-400';
+            el.lanternResultSub.textContent = `当前仅剩「${char}」字灯亮着（1 / 7），重整旗鼓冲击大奖！`;
+          }
+        }
+
+        lt.busy = false;
+        saveState();
+        renderHeaderAndTelemetry();
+        renderLanternUI();
+        renderHistory();
+        scheduleLanternAuto();
+      }
+
+      let lanternAutoTimer = null;
+      function scheduleLanternAuto() {
+        const lt = state.lantern;
+        clearTimeout(lanternAutoTimer);
+        if (!lt.auto || lt.busy || state.activeGame !== 'lantern') return;
+        const delay = lt.fast ? 120 : 420;
+        lanternAutoTimer = setTimeout(() => {
+          if (!lt.auto || lt.busy || state.activeGame !== 'lantern') return;
+          triggerLanternDraw();
+        }, delay);
+      }
+
+      el.lanternModeBasicBtn.addEventListener('click', () => {
+        if (state.lantern.busy) return;
+        state.lantern.mode = 'basic';
+        state.lantern.lastBadIdx = -1;
+        el.lanternResultMain.textContent = '已切换至「基础版」· 10 金币/次';
+        el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-amber-200';
+        el.lanternResultSub.textContent = '点到重复灯笼仅熄灭该灯，七灯全亮获得「小奖」';
+        renderLanternUI();
+      });
+
+      el.lanternModeAdvBtn.addEventListener('click', () => {
+        if (state.lantern.busy) return;
+        state.lantern.mode = 'advanced';
+        state.lantern.lastBadIdx = -1;
+        el.lanternResultMain.textContent = '已切换至「进阶版」· 20 金币/次';
+        el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-rose-300';
+        el.lanternResultSub.textContent = '点到重复灯笼，其余点亮的灯全部熄灭！七灯全亮获得「大奖」';
+        renderLanternUI();
+      });
+
+      el.lanternAutoBtn.addEventListener('click', () => {
+        const lt = state.lantern;
+        lt.auto = !lt.auto;
+        clearTimeout(lanternAutoTimer);
+        renderLanternUI();
+        if (lt.auto) scheduleLanternAuto();
+      });
+
+      el.lanternFastBtn.addEventListener('click', () => {
+        state.lantern.fast = !state.lantern.fast;
+        renderLanternUI();
+      });
+
+      el.lanternLightBtn.addEventListener('click', triggerLanternDraw);
+
+      el.closeLanternWinModalBtn.addEventListener('click', () => {
+        const lt = state.lantern;
+        if (lt.mode === 'basic') {
+          lt.basicLamps = [false, false, false, false, false, false, false];
+          lt.basicClicks = 0;
+        } else {
+          lt.advLamps = [false, false, false, false, false, false, false];
+          lt.advClicks = 0;
+        }
+        el.lanternWinModal.classList.add('hidden');
+        el.lanternResultMain.textContent = '新一轮七星花灯已就绪，点击开始点灯！';
+        el.lanternResultMain.className = 'text-sm sm:text-base font-bold text-amber-200';
+        saveState();
+        renderLanternUI();
+      });
+
+      // ==========================================
+      // 9. INITIALIZE APP
+      // ==========================================
+      loadState();
+      renderStaticReels(state.currentReels);
+      renderHeaderAndTelemetry();
+      renderBetButtons();
+      renderPaytable();
+      renderStats();
+      renderIconPicker();
+      renderEvents();
+      renderHistory();
+      renderRouletteUI();
+      renderDicePaytable();
+      renderDiceUI();
+      renderDiceGrids(false);
+      renderLanternUI();
+    })();
+  </script>
+</body>
+</html>
